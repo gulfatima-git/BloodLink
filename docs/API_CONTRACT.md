@@ -1,0 +1,889 @@
+# BloodLink REST API contract
+
+Version 0.1.0 · 2026-12-14 (Asia/Karachi) · Team agreed
+
+The examples are synthetic fixtures. Postman requests become callable as the routes are implemented.
+
+## URLs and data types
+
+- Base path is `/api/v1`. Use plural nouns for resources and kebab-case for multiword segments. Fixed segments such as `/me` and workflow actions such as `/fulfill` are reserved.
+- Use camelCase for JSON and query keys. Send `Content-Type: application/json` with request bodies. GET requests omit bodies. PATCH updates supplied fields only. An empty PATCH body is valid only when the action explicitly allows it.
+- Serialize ObjectIds as 24 lowercase hex characters in `id` or `<resource>Id`. A malformed path ID returns `400`. A missing or invisible resource returns `404`.
+- Use ISO 8601 UTC with milliseconds and `Z`, for example `2030-01-15T10:00:00.000Z`. The server supplies audit timestamps.
+- A GeoJSON Point contains exactly two finite numbers in `[longitude, latitude]` order. Longitude is −180 to 180 and latitude is −90 to 90. Donor input uses area-level points. Request points identify hospitals or collection sites.
+- Blood groups are `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, and `O-`. Availability is `available` or `unavailable`. Urgency is `routine`, `urgent`, or `critical`.
+- Request states are `draft`, `open`, `matched`, `fulfilled`, `cancelled`, and `expired`. This contract creates open requests. A first acceptance moves an open request to matched. Open and matched requests are effectively expired at `expiresAt`. Fulfilled, cancelled, and expired requests are terminal.
+
+## Authentication
+
+- Send `Authorization: Bearer <jwt>` on protected calls. Register and login are public. Use HTTPS when deployed.
+- JWT claims include `sub` (user ID), `role` (`donor`, `hospital`, `admin`), and `accountStatus` (`pending`, `active`, `suspended`), plus `iat` and `exp` in Unix seconds.
+- Verify the JWT signature and expiry, then check current account status and ownership server-side. Derive caller IDs from the authenticated account. Public registration cannot create admins.
+- Hospital approval status is `pending`, `approved`, or `suspended`. Hospital workflows require active staff of an approved hospital. Missing or invalid credentials return `401`, role or account restrictions return `403`, and ownership or recipient mismatches return `404` after the role check.
+
+## Envelopes and status codes
+
+- Success uses `{ success: true, data, meta? }`. List responses include top-level `meta`. The existing health routes retain `{ success, status, time }`.
+- Errors use `{ success: false, error: { code, message, details? } }`. Validation details are field issues such as `{ path: "units", message: "Must be a positive integer" }`. Branch on HTTP status or machine-readable code. Keep stack traces, credential material, and database internals out of DTOs.
+
+| HTTP | Code | Meaning |
+|---|---|---|
+| 200 | — | Successful read, update, or idempotent retry |
+| 201 | — | Resource created |
+| 400 | `BAD_REQUEST` | Malformed JSON or path ID |
+| 401 | `UNAUTHORIZED` | Missing, invalid, or expired credentials |
+| 403 | `FORBIDDEN` | Role, account status, or approval disallows access |
+| 404 | `NOT_FOUND` | Route or visible resource missing |
+| 409 | `CONFLICT` | Duplicate, invalid transition, or conflicting retry |
+| 422 | `VALIDATION_ERROR` | Field or query validation failed |
+| 429 | `RATE_LIMITED` | Auth quota exceeded. Honor `Retry-After` |
+| 500 | `INTERNAL_ERROR` | Generic unexpected failure |
+| 503 | `SERVICE_UNAVAILABLE` | Required dependency unavailable |
+
+## Pagination, sorting, and filters
+
+- List routes accept `page` (positive integer, default 1) and `limit` (integer 1–100, default 20). `meta` is `{ page, limit, total, totalPages }` after scope and filters. An empty set has `data: []` and zero total pages. A page past the end returns an empty array and the actual metadata.
+- Use `sort=createdAt` for ascending and `sort=-createdAt` for descending. Each endpoint lists allowed sort fields. Defaults are `-createdAt` for requests and notifications and `-updatedAt` for responses. Matching always sorts by distance ascending. Break ties by ID ascending.
+- Send one value per documented filter. Filters combine with AND. Booleans are `true` or `false`. Encode `+` in blood-group queries, for example `bloodGroup=O%2B`. Reject unknown, repeated, and invalid parameters with `422`. The single analytics report has its own date bounds.
+
+## Ownership and privacy
+
+API owners implement and test backend routes. UI owners consume and verify the DTOs. Member 1 owns shared schemas, auth, matching, and analytics. Member 3 owns request, response, fulfillment, and notification workflows. Member 2 owns donor and hospital screens. Member 4 owns admin screens, maps, and integration.
+
+Match, donor response, and other shared DTOs exclude donor phone numbers, exact home coordinates, email, and addresses. Matches are informational leads filtered by exact blood group, opt-in, availability, and radius. Medical compatibility and eligibility are outside this API. Keep communications in-app and use synthetic data only.
+
+| Method and path | Caller | API owner | UI owner |
+|---|---|---|---|
+| `POST /auth/register` | Public | Member 1 | Member 2 |
+| `POST /auth/login` | Public | Member 1 | Member 2, Member 4 |
+| `GET /donors/me` | Donor | Member 1 | Member 2 |
+| `PATCH /donors/me` | Donor | Member 1 | Member 2 |
+| `GET /requests` | Any active role | Member 3 | Member 2, Member 4 |
+| `POST /requests` | Approved hospital | Member 3 | Member 2 |
+| `GET /requests/:id` | Owning approved hospital or admin | Member 3 | Member 2, Member 4 |
+| `PATCH /requests/:id` | Owning approved hospital or admin | Member 3 | Member 2, Member 4 |
+| `GET /requests/:id/matches?radiusKm=` | Owning approved hospital | Member 1 | Member 2, Member 4 |
+| `POST /requests/:id/responses` | Donor | Member 3 | Member 2 |
+| `GET /requests/:id/responses` | Owning approved hospital | Member 3 | Member 2 |
+| `POST /requests/:id/fulfill` | Owning approved hospital | Member 3 | Member 2 |
+| `GET /notifications` | Any active role, recipient-scoped | Member 3 | Member 2, Member 4 |
+| `PATCH /notifications/:id/read` | Any active role, recipient only | Member 3 | Member 2, Member 4 |
+| `GET /admin/analytics` | Admin | Member 1 | Member 4 |
+| `PATCH /admin/hospitals/:id/approve` | Admin | Member 1 | Member 4 |
+
+## Endpoint DTO examples
+
+### `POST /auth/register`
+
+Registers a donor or hospital staff account. Public registration accepts only `donor` and `hospital`. Donors start `active`. Hospital users and their hospital start `pending`. For `hospital`, replace `donorProfile` with `hospitalProfile: { name, city, location }`. For `donor`, send `donorProfile: { bloodGroup, city }`. Availability and location visibility start off. Registration returns account metadata without issuing a token.
+
+**Request** `POST /api/v1/auth/register`
+
+```json
+{
+  "email": "donor@example.test",
+  "password": "DemoOnly-LongPassword1!",
+  "role": "donor",
+  "donorProfile": {
+    "bloodGroup": "O+",
+    "city": "Karachi"
+  }
+}
+```
+
+**Success · 201**
+
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "660000000000000000000001",
+      "email": "donor@example.test",
+      "role": "donor",
+      "accountStatus": "active"
+    }
+  }
+}
+```
+
+**Error · 409**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "CONFLICT",
+    "message": "An account with that email already exists"
+  }
+}
+```
+
+### `POST /auth/login`
+
+Accepts email and password. Issues an access token for an active account. Pending or suspended accounts receive `403` after valid credentials. Invalid credentials return the same `401` response for unknown emails and wrong passwords.
+
+**Request** `POST /api/v1/auth/login`
+
+```json
+{
+  "email": "donor@example.test",
+  "password": "DemoOnly-LongPassword1!"
+}
+```
+
+**Success · 200**
+
+```json
+{
+  "success": true,
+  "data": {
+    "accessToken": "<jwt>",
+    "tokenType": "Bearer",
+    "expiresInSeconds": 3600,
+    "user": {
+      "id": "660000000000000000000001",
+      "email": "donor@example.test",
+      "role": "donor",
+      "accountStatus": "active"
+    }
+  }
+}
+```
+
+**Error · 401**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "UNAUTHORIZED",
+    "message": "Invalid credentials"
+  }
+}
+```
+
+### `GET /donors/me`
+
+Reads the donor profile linked to `sub`. The approximate point is visible in the caller's own profile, even when sharing is off.
+
+**Request** `GET /api/v1/donors/me`
+
+Body omitted.
+
+**Success · 200**
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "660000000000000000000003",
+    "bloodGroup": "O+",
+    "availability": "available",
+    "locationVisible": true,
+    "city": "Karachi",
+    "approximateLocation": {
+      "type": "Point",
+      "coordinates": [
+        67.07,
+        24.91
+      ]
+    },
+    "contactPreference": "inApp",
+    "updatedAt": "2030-01-15T10:00:00.000Z"
+  }
+}
+```
+
+**Error · 404**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Donor profile not found"
+  }
+}
+```
+
+### `PATCH /donors/me`
+
+Updates supplied profile fields only. Editable fields are `bloodGroup`, `city`, `availability`, `locationVisible`, `approximateLocation`, and `contactPreference`. The only supported contact preference is `inApp`. `approximateLocation` may be null when visibility is false. Sharing requires a point and explicit `locationVisible: true`. Send an area-level point and exclude home address and phone.
+
+**Request** `PATCH /api/v1/donors/me`
+
+```json
+{
+  "availability": "available",
+  "locationVisible": true,
+  "approximateLocation": {
+    "type": "Point",
+    "coordinates": [
+      67.07,
+      24.91
+    ]
+  }
+}
+```
+
+**Success · 200**
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "660000000000000000000003",
+    "bloodGroup": "O+",
+    "availability": "available",
+    "locationVisible": true,
+    "city": "Karachi",
+    "approximateLocation": {
+      "type": "Point",
+      "coordinates": [
+        67.07,
+        24.91
+      ]
+    },
+    "contactPreference": "inApp",
+    "updatedAt": "2030-01-15T10:00:00.000Z"
+  }
+}
+```
+
+**Error · 422**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed",
+    "details": [
+      {
+        "path": "approximateLocation.coordinates",
+        "message": "Expected longitude and latitude in range"
+      }
+    ]
+  }
+}
+```
+
+### `GET /requests`
+
+Browse visible requests. Default `scope=open` means effective `open` or `matched` and unexpired. `scope=mine` is hospital-only and includes that hospital's requests in any state. `scope=all` is admin-only. Filters are `bloodGroup`, `city`, `urgency`, and `status`, intersected with scope. Sort by `createdAt`, `updatedAt`, or `expiresAt`.
+
+**Request** `GET /api/v1/requests?page=1&limit=20&scope=open&bloodGroup=O%2B&sort=-createdAt`
+
+Body omitted.
+
+**Success · 200**
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "660000000000000000000004",
+      "hospitalId": "660000000000000000000002",
+      "hospitalName": "Synthetic Demo Hospital",
+      "bloodGroup": "O+",
+      "units": 2,
+      "urgency": "urgent",
+      "city": "Karachi",
+      "location": {
+        "type": "Point",
+        "coordinates": [
+          67.064,
+          24.903
+        ]
+      },
+      "status": "open",
+      "expiresAt": "2030-01-16T10:00:00.000Z",
+      "createdAt": "2030-01-15T10:00:00.000Z",
+      "updatedAt": "2030-01-15T10:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "totalPages": 1
+  }
+}
+```
+
+**Error · 422**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed",
+    "details": [
+      {
+        "path": "limit",
+        "message": "Must be at most 100"
+      }
+    ]
+  }
+}
+```
+
+### `POST /requests`
+
+Creates an `open` request owned by the caller's hospital. `units` is a positive integer, `expiresAt` must be in the future, and `location` is the hospital or collection site. Ownership and status are assigned server-side.
+
+**Request** `POST /api/v1/requests`
+
+```json
+{
+  "bloodGroup": "O+",
+  "units": 2,
+  "urgency": "urgent",
+  "city": "Karachi",
+  "location": {
+    "type": "Point",
+    "coordinates": [
+      67.064,
+      24.903
+    ]
+  },
+  "expiresAt": "2030-01-16T10:00:00.000Z"
+}
+```
+
+**Success · 201**
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "660000000000000000000004",
+    "hospitalId": "660000000000000000000002",
+    "hospitalName": "Synthetic Demo Hospital",
+    "bloodGroup": "O+",
+    "units": 2,
+    "urgency": "urgent",
+    "city": "Karachi",
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        67.064,
+        24.903
+      ]
+    },
+    "status": "open",
+    "expiresAt": "2030-01-16T10:00:00.000Z",
+    "createdAt": "2030-01-15T10:00:00.000Z",
+    "updatedAt": "2030-01-15T10:00:00.000Z"
+  }
+}
+```
+
+**Error · 403**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "Hospital approval required"
+  }
+}
+```
+
+### `GET /requests/:id`
+
+Reads a single request within role and ownership scope. Donors use the request summary in the browse response.
+
+**Request** `GET /api/v1/requests/:id`
+
+Body omitted.
+
+**Success · 200**
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "660000000000000000000004",
+    "hospitalId": "660000000000000000000002",
+    "hospitalName": "Synthetic Demo Hospital",
+    "bloodGroup": "O+",
+    "units": 2,
+    "urgency": "urgent",
+    "city": "Karachi",
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        67.064,
+        24.903
+      ]
+    },
+    "status": "open",
+    "expiresAt": "2030-01-16T10:00:00.000Z",
+    "createdAt": "2030-01-15T10:00:00.000Z",
+    "updatedAt": "2030-01-15T10:00:00.000Z"
+  }
+}
+```
+
+**Error · 404**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Request not found"
+  }
+}
+```
+
+### `PATCH /requests/:id`
+
+Accepts text-free field edits: `units`, `urgency`, and `expiresAt` on `open` requests. A separate `{ "status": "cancelled" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`.
+
+**Request** `PATCH /api/v1/requests/:id`
+
+```json
+{
+  "urgency": "critical"
+}
+```
+
+**Success · 200**
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "660000000000000000000004",
+    "hospitalId": "660000000000000000000002",
+    "hospitalName": "Synthetic Demo Hospital",
+    "bloodGroup": "O+",
+    "units": 2,
+    "urgency": "critical",
+    "city": "Karachi",
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        67.064,
+        24.903
+      ]
+    },
+    "status": "open",
+    "expiresAt": "2030-01-16T10:00:00.000Z",
+    "createdAt": "2030-01-15T10:00:00.000Z",
+    "updatedAt": "2030-01-15T10:00:00.000Z"
+  }
+}
+```
+
+**Error · 409**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "CONFLICT",
+    "message": "Request cannot be updated in its current state"
+  }
+}
+```
+
+### `GET /requests/:id/matches`
+
+Returns available donors who opted in to location visibility and share the exact requested blood group, ordered by ascending distance with ID as tie-breaker. Use the configured default radius when omitted, and reject values above the configured maximum. Distance is rounded to the nearest kilometer for display. Responses contain potential leads only. Query accepts `page`, `limit`, and `radiusKm`.
+
+**Request** `GET /api/v1/requests/:id/matches?radiusKm=10&page=1&limit=20`
+
+Body omitted.
+
+**Success · 200**
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "donorId": "660000000000000000000003",
+      "bloodGroup": "O+",
+      "city": "Karachi",
+      "distanceKmApprox": 2
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "totalPages": 1,
+    "radiusKm": 10
+  }
+}
+```
+
+**Error · 422**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed",
+    "details": [
+      {
+        "path": "radiusKm",
+        "message": "Exceeds the configured maximum search radius"
+      }
+    ]
+  }
+}
+```
+
+### `POST /requests/:id/responses`
+
+Creates or updates the caller's one response per request. Allowed statuses are `accepted`, `declined`, and `withdrawn`. A withdrawal requires an existing response. The request must be visible and unexpired. Returns `201` for first creation and `200` for updates or identical retries. Accepting records willingness to be contacted in-app.
+
+**Request** `POST /api/v1/requests/:id/responses`
+
+```json
+{
+  "status": "accepted"
+}
+```
+
+**Success · 201**
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "660000000000000000000005",
+    "requestId": "660000000000000000000004",
+    "donorId": "660000000000000000000003",
+    "status": "accepted",
+    "updatedAt": "2030-01-15T10:00:00.000Z"
+  }
+}
+```
+
+**Error · 409**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "CONFLICT",
+    "message": "Request is closed for responses"
+  }
+}
+```
+
+### `GET /requests/:id/responses`
+
+Lists safe response DTOs for the request. Filter by `status` and sort by `updatedAt`. The donor ID is an opaque reference for in-app workflows.
+
+**Request** `GET /api/v1/requests/:id/responses?page=1&limit=20&status=accepted&sort=-updatedAt`
+
+Body omitted.
+
+**Success · 200**
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "660000000000000000000005",
+      "requestId": "660000000000000000000004",
+      "donorId": "660000000000000000000003",
+      "status": "accepted",
+      "updatedAt": "2030-01-15T10:00:00.000Z"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "totalPages": 1
+  }
+}
+```
+
+**Error · 404**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Request not found"
+  }
+}
+```
+
+### `POST /requests/:id/fulfill`
+
+Atomically marks an unexpired `open` or `matched` request fulfilled using accepted responses belonging to that request. `confirmations` must contain distinct response IDs and positive integer `units` that sum to the requested units. An identical retry returns the recorded outcome with `200`. A different confirmation on an already fulfilled request returns `409`.
+
+**Request** `POST /api/v1/requests/:id/fulfill`
+
+```json
+{
+  "confirmations": [
+    {
+      "responseId": "660000000000000000000005",
+      "units": 2
+    }
+  ]
+}
+```
+
+**Success · 200**
+
+```json
+{
+  "success": true,
+  "data": {
+    "request": {
+      "id": "660000000000000000000004",
+      "hospitalId": "660000000000000000000002",
+      "hospitalName": "Synthetic Demo Hospital",
+      "bloodGroup": "O+",
+      "units": 2,
+      "urgency": "urgent",
+      "city": "Karachi",
+      "location": {
+        "type": "Point",
+        "coordinates": [
+          67.064,
+          24.903
+        ]
+      },
+      "status": "fulfilled",
+      "expiresAt": "2030-01-16T10:00:00.000Z",
+      "createdAt": "2030-01-15T10:00:00.000Z",
+      "updatedAt": "2030-01-15T10:00:00.000Z"
+    },
+    "unitsFulfilled": 2,
+    "fulfilledAt": "2030-01-15T10:00:00.000Z"
+  }
+}
+```
+
+**Error · 409**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "CONFLICT",
+    "message": "Request cannot be fulfilled with these confirmations"
+  }
+}
+```
+
+### `GET /notifications`
+
+Lists only notifications for the caller. Optional `unread=true` selects unread, and `unread=false` selects read. Sort by `createdAt`.
+
+**Request** `GET /api/v1/notifications?page=1&limit=20&unread=true&sort=-createdAt`
+
+Body omitted.
+
+**Success · 200**
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "660000000000000000000006",
+      "type": "requestMatched",
+      "requestId": "660000000000000000000004",
+      "message": "A synthetic donor responded to your request.",
+      "createdAt": "2030-01-15T10:00:00.000Z",
+      "readAt": null
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "total": 1,
+    "totalPages": 1
+  }
+}
+```
+
+**Error · 422**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Request validation failed",
+    "details": [
+      {
+        "path": "unread",
+        "message": "Expected true or false"
+      }
+    ]
+  }
+}
+```
+
+### `PATCH /notifications/:id/read`
+
+Marks a notification read. Omit the body. Repeating the action returns the same `readAt` timestamp. Other users' IDs return `404`.
+
+**Request** `PATCH /api/v1/notifications/:id/read`
+
+Body omitted.
+
+**Success · 200**
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "660000000000000000000006",
+    "type": "requestMatched",
+    "requestId": "660000000000000000000004",
+    "message": "A synthetic donor responded to your request.",
+    "createdAt": "2030-01-15T10:00:00.000Z",
+    "readAt": "2030-01-15T10:00:00.000Z"
+  }
+}
+```
+
+**Error · 404**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Notification not found"
+  }
+}
+```
+
+### `GET /admin/analytics`
+
+Returns aggregate counts. `from` is inclusive and `to` exclusive in UTC, with a maximum range of 366 days. When omitted, `to` defaults to now and `from` to 30 days before `to` or now. The cohort is requests created in that range, with outcomes as of report generation. `responseRate` is the share of cohort requests with at least one donor response. `fulfillmentRate` is fulfilled requests divided by cohort requests. Rates range from 0 to 1 and are null for an empty cohort. `avgFirstResponseMinutes` is null when none responded. This is one bounded report object. Monthly series are limited by the date range, and `byCity` returns up to 20 cities by descending total with name as tie-breaker.
+
+**Request** `GET /api/v1/admin/analytics?from=2030-01-01T00%3A00%3A00.000Z&to=2030-02-01T00%3A00%3A00.000Z`
+
+Body omitted.
+
+**Success · 200**
+
+```json
+{
+  "success": true,
+  "data": {
+    "from": "2030-01-01T00:00:00.000Z",
+    "to": "2030-02-01T00:00:00.000Z",
+    "totals": {
+      "requests": 2,
+      "fulfilled": 1,
+      "requestsWithResponse": 1
+    },
+    "metrics": {
+      "responseRate": 0.5,
+      "fulfillmentRate": 0.5,
+      "avgFirstResponseMinutes": 16
+    },
+    "byBloodGroup": [
+      {
+        "bloodGroup": "O+",
+        "count": 2
+      }
+    ],
+    "byCity": [
+      {
+        "city": "Karachi",
+        "count": 2
+      }
+    ],
+    "byUrgency": [
+      {
+        "urgency": "urgent",
+        "count": 2
+      }
+    ],
+    "byStatus": [
+      {
+        "status": "open",
+        "count": 1
+      },
+      {
+        "status": "fulfilled",
+        "count": 1
+      }
+    ],
+    "monthly": [
+      {
+        "month": "2030-01",
+        "requests": 2,
+        "fulfilled": 1
+      }
+    ]
+  }
+}
+```
+
+**Error · 403**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "Admin access required"
+  }
+}
+```
+
+### `PATCH /admin/hospitals/:id/approve`
+
+Approves the hospital and activates its linked pending staff accounts. An already approved hospital returns `200`. A suspended hospital returns `409`. An optional `note` is audit-only and limited to 250 characters.
+
+**Request** `PATCH /api/v1/admin/hospitals/:id/approve`
+
+```json
+{
+  "note": "Synthetic verification completed"
+}
+```
+
+**Success · 200**
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "660000000000000000000002",
+    "name": "Synthetic Demo Hospital",
+    "approvalStatus": "approved",
+    "approvedAt": "2030-01-15T10:00:00.000Z"
+  }
+}
+```
+
+**Error · 404**
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Hospital not found"
+  }
+}
+```
+| 2026-12-14 | 0.1.0 | Documented the rejected hospital state for Step 12 fixtures and approval outcomes. |

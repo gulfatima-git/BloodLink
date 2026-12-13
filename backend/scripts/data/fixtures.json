@@ -1,0 +1,23 @@
+{
+  "asOf": "2026-12-13T19:00:00.000Z",
+  "counts": {
+    "auditLogs": 58,
+    "bloodRequests": 300,
+    "donations": 150,
+    "donorResponses": 638,
+    "donors": 800,
+    "hospitals": 30,
+    "notifications": 58,
+    "users": 831
+  },
+  "expiresSoonRequestId": "4fed8f7d3f9ab8818af36df3",
+  "noCoordinatesDonorId": "2cff4657e94a879255803550",
+  "notice": "SYNTHETIC ONLY. Never import this metadata or duplicateEmailAttempt.json.",
+  "radiusEdge": {
+    "donorId": "81bf9a1a8cc6cd2d0e2df008",
+    "radiusKm": 10,
+    "requestId": "738eaa7e393bc41fcaedd6e8"
+  },
+  "seed": 42,
+  "zeroMatchesRequestId": "5c7ee37a11c1a830f2c6d562"
+}

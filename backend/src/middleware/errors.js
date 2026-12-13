@@ -42,6 +42,7 @@ function normalizeError(error) {
     );
   }
   if (error?.code === 11000) return conflict();
+  if (error?.code === 121) return unprocessable('Database validation failed');
   if (error instanceof mongoose.Error.CastError) return badRequest('Invalid identifier');
   if (error instanceof jwt.JsonWebTokenError) return unauthorized('Invalid or expired token');
 

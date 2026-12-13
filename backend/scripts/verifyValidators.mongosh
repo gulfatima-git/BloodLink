@@ -1,0 +1,57 @@
+// Run in mongosh while connected to the BloodLink development database.
+const proofCollection = 'bloodRequests';
+const info = db.getCollectionInfos({ name: proofCollection })[0];
+if (
+  !info?.options?.validator?.$jsonSchema ||
+  info.options.validationLevel !== 'strict' ||
+  info.options.validationAction !== 'error'
+) {
+  throw new Error('Select the correct database and install the strict validator first');
+}
+
+const session = db.getMongo().startSession();
+try {
+  const requests = session.getDatabase(db.getName()).getCollection(proofCollection);
+  const now = new Date();
+  const validShape = {
+    hospitalId: ObjectId(),
+    createdBy: ObjectId(),
+    bloodGroup: 'O+',
+    units: 2,
+    urgency: 'urgent',
+    city: 'Karachi',
+    location: { type: 'Point', coordinates: [67.07, 24.91] },
+    status: 'open',
+    expiresAt: new Date(now.getTime() + 86_400_000),
+    statusHistory: [],
+    hidden: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+  for (const invalid of [
+    { bloodGroup: 'Z+' },
+    { units: 0 },
+    { status: 'unknown' },
+    { bloodGroup: 'Z+', units: 0, status: 'unknown' },
+  ]) {
+    session.startTransaction();
+    try {
+      requests.insertOne({ ...validShape, ...invalid });
+      throw new Error('Unexpected acceptance: ' + JSON.stringify(invalid));
+    } catch (error) {
+      if (error.code !== 121) throw error;
+      print('PASS — MongoDB rejected ' + JSON.stringify(invalid) + ' (code 121)');
+      const fields = error.errInfo?.details?.schemaRulesNotSatisfied;
+      if (fields) printjson(fields);
+    } finally {
+      try {
+        session.abortTransaction();
+      } catch (error) {
+        // A rejected write can end the transaction on the server first.
+        if (error.code !== 251) throw error;
+      }
+    }
+  }
+} finally {
+  session.endSession();
+}

@@ -1,0 +1,2 @@
+# Keep Faker pinned so the same seed produces the same names.
+Faker==40.63.0

@@ -19,7 +19,7 @@ The examples are synthetic fixtures. Postman requests become callable as the rou
 - Send `Authorization: Bearer <jwt>` on protected calls. Register and login are public. Use HTTPS when deployed.
 - JWT claims include `sub` (user ID), `role` (`donor`, `hospital`, `admin`), and `accountStatus` (`pending`, `active`, `suspended`), plus `iat` and `exp` in Unix seconds.
 - Verify the JWT signature and expiry, then check current account status and ownership server-side. Derive caller IDs from the authenticated account. Public registration cannot create admins.
-- Hospital approval status is `pending`, `approved`, or `suspended`. Hospital workflows require active staff of an approved hospital. Missing or invalid credentials return `401`, role or account restrictions return `403`, and ownership or recipient mismatches return `404` after the role check.
+- Hospital approval status is `pending`, `approved`, `rejected`, or `suspended`. Hospital workflows require active staff of an approved hospital. Missing or invalid credentials return `401`, role or account restrictions return `403`, and ownership or recipient mismatches return `404` after the role check.
 
 ## Envelopes and status codes
 
@@ -333,7 +333,7 @@ Body omitted.
 
 ### `POST /requests`
 
-Creates an `open` request owned by the caller's hospital. `units` is a positive integer, `expiresAt` must be in the future, and `location` is the hospital or collection site. Ownership and status are assigned server-side.
+Creates an `open` request owned by the caller's hospital. `units` is a whole number from 1 to 100, `expiresAt` must be in the future, and `location` is the hospital or collection site. Ownership and status are assigned server-side.
 
 **Request** `POST /api/v1/requests`
 
@@ -444,7 +444,7 @@ Body omitted.
 
 ### `PATCH /requests/:id`
 
-Accepts text-free field edits: `units`, `urgency`, and `expiresAt` on `open` requests. A separate `{ "status": "cancelled" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`.
+Accepts text-free field edits: `units` (whole number from 1 to 100), `urgency`, and `expiresAt` on `open` requests. A separate `{ "status": "cancelled" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`.
 
 **Request** `PATCH /api/v1/requests/:id`
 
@@ -627,7 +627,7 @@ Body omitted.
 
 ### `POST /requests/:id/fulfill`
 
-Atomically marks an unexpired `open` or `matched` request fulfilled using accepted responses belonging to that request. `confirmations` must contain distinct response IDs and positive integer `units` that sum to the requested units. An identical retry returns the recorded outcome with `200`. A different confirmation on an already fulfilled request returns `409`.
+Atomically marks an unexpired `open` or `matched` request fulfilled using accepted responses belonging to that request. `confirmations` must contain distinct response IDs and whole-number `units` from 1 to 100 that sum to the requested units. An identical retry returns the recorded outcome with `200`. A different confirmation on an already fulfilled request returns `409`.
 
 **Request** `POST /api/v1/requests/:id/fulfill`
 
@@ -851,7 +851,7 @@ Body omitted.
 
 ### `PATCH /admin/hospitals/:id/approve`
 
-Approves the hospital and activates its linked pending staff accounts. An already approved hospital returns `200`. A suspended hospital returns `409`. An optional `note` is audit-only and limited to 250 characters.
+Approves the hospital and activates its linked pending staff accounts. An already approved hospital returns `200`. A suspended or rejected hospital returns `409`. An optional `note` is audit-only and limited to 250 characters.
 
 **Request** `PATCH /api/v1/admin/hospitals/:id/approve`
 
@@ -886,4 +886,5 @@ Approves the hospital and activates its linked pending staff accounts. An alread
   }
 }
 ```
+| 2026-12-14 | 0.1.0 | Documented the Step 9 validation limit of 100 units. |
 | 2026-12-14 | 0.1.0 | Documented the rejected hospital state for Step 12 fixtures and approval outcomes. |

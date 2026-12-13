@@ -12,6 +12,8 @@
     "start": "node src/server.js",
     "lint": "eslint .",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
+    "validators:apply": "node scripts/applyValidators.js",
+    "indexes:create": "node scripts/createIndexes.js",
     "seed": "node scripts/seed.js",
     "seed:reset": "node scripts/seed.js --reset"
   },

@@ -113,6 +113,12 @@ test.each(
       'Resource already exists',
     ],
     [
+      Object.assign(new Error('Database rejected a document with private values'), { code: 121 }),
+      422,
+      'VALIDATION_ERROR',
+      'Database validation failed',
+    ],
+    [
       new mongoose.Error.CastError('ObjectId', 'private-value', '_id'),
       400,
       'BAD_REQUEST',

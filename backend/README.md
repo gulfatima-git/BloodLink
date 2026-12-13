@@ -18,3 +18,207 @@ The demo may use an Atlas IP access entry of `0.0.0.0/0` for Vercel deployments
 without fixed egress IP addresses. This permits connection attempts from any
 IPv4 address. The database user is scoped to `readWrite` on `bloodlink_dev`.
 For local development with Compass, the current public IP entry is sufficient.
+
+## Model integrity
+
+The eight Mongoose models are in `src/models` and exported from
+`src/models/index.js`. Shared enum values live in `src/shared/constants.js`.
+
+Call `assertExists(Model, id)` in service write paths before setting or changing
+references. This includes donor ownership, hospital staff membership, request
+ownership, responses, donations, notification recipients, and audit targets
+that are expected to exist. Check optional references only when supplied. An
+audit entry about a deletion can preserve the old ID as historical evidence.
+When the write is transactional, pass `{ session }` to the helper and use
+the same session for the writes. Routes that already load the referenced document
+with the correct scope can reuse that lookup.
+
+Existence alone gives no permission to use a record. Check the current user
+role, account status, ownership, and business rules in the service. Coordinate
+deletion with dependent writes or use soft deletion to avoid orphaning references.
+
+Member 3 should call `canTransition(from, to)` before lifecycle writes and
+condition each update on the expected current state. Persist status and history
+together. Fulfillment also requires accepted responses and an expiry check within
+the transaction. When the fulfillment endpoint accepts an eligible open request,
+record the `open → matched → fulfilled` steps in the same transaction. Handle
+idempotent retries by returning the existing outcome.
+
+Unique index declarations for email, donor user ID, and request/donor responses
+must be present in Atlas before relying on them. A pre-write lookup cannot prevent
+concurrent duplicates. Keep duplicate-key handling and use `runValidators: true`
+for update methods where supported. Use service checks for cross-field rules
+and explicit DTOs for privacy when reading lean documents or aggregations.
+
+## Collection validation and FR-14 evidence
+
+Run `npm.cmd run validators:apply` from `backend` in regular PowerShell. The
+script uses the database selected by `DB_NAME` and creates missing collections.
+It compares existing validators with the desired configuration and uses
+`collMod` only when a validator or its enforcement settings differ.
+All eight run with `validationLevel: "strict"` and `validationAction: "error"`.
+Rerunning the script applies the same rules. It does not build indexes or
+retroactively validate stored documents. Existing documents must meet the
+validator when updated.
+
+If Atlas reports a denied `collMod` operation, use migration credentials with
+permission to list and create collections and run `collMod` on the affected
+collection. Atlas supports a custom role with the `COLL_MOD` action scoped to
+that collection. Keep routine application access on its regular role. Run the
+validator installer by itself to diagnose a schema change before seeding.
+
+For the Step 12 hospital status migration, an Atlas project user who can edit
+collection validation can use **Data Explorer → bloodlink_dev → hospitals →
+Validation**. Update only `$jsonSchema.properties.approvalStatus.enum` to
+`["pending", "approved", "rejected", "suspended"]` and keep the validation
+settings at **Strict** and **Error**. Click **Update**, then rerun the
+installer to confirm the saved validator matches the project.
+
+Mongoose validates writes through the model before sending them to MongoDB.
+It checks input formatting and the rule that a new request needs a future
+expiry. MongoDB also checks final BSON document shape on direct inserts and
+updates, including enums, coordinate bounds, and integer units from 1 to 100.
+The database validator accepts past valid timestamps so existing requests can
+expire. Creation-time expiry and authorized workflow transitions are checked
+by the application. The API returns HTTP 422 for model validation and MongoDB
+validation error 121. A direct mongosh insert receives MongoDB code 121.
+
+For the Mongoose screenshot, run this from `backend` in PowerShell:
+
+```powershell
+npm.cmd test -- --runTestsByPath test/validation.test.js --verbose
+```
+
+Capture the passing line for `bloodGroup Z+`. For MongoDB, connect using
+mongosh or the Compass embedded shell, then run:
+
+```javascript
+use bloodlink_dev
+load("C:/Gul/BloodLink/backend/scripts/verifyValidators.mongosh")
+```
+
+If the embedded shell cannot load a local file, paste the script contents
+after selecting the database. The script tries `Z+`, zero units, and an
+unknown status separately and together. It runs each probe in a transaction
+and never commits it. Capture the `PASS` lines with code 121. Keep the
+connection dialog and credentials outside the screenshots.
+
+## GeoJSON and donor privacy
+
+Use `isValidCoordinates(coordinates, PAKISTAN_BOUNDS)` in API input validation
+for the Pakistan demo, then use `toPoint(lng, lat, PAKISTAN_BOUNDS)` to build the
+point. The shared Mongoose `pointSchema` validates the world limits everywhere.
+The optional regional box catches plausible numeric pairs with swapped axes.
+Pass another box for a different service area. A bounding box checks coordinate
+order and coarse coverage. It does not verify city limits or a user's address.
+
+| Synthetic map anchor | `[longitude, latitude]` |
+|---|---|
+| Karachi | `[67.0011, 24.8607]` |
+| Lahore | `[74.3587, 31.5204]` |
+| Islamabad | `[73.0479, 33.6844]` |
+
+- **Store** an area-level donor point rounded with `approximateLocation(point)`
+  before writing, along with city, `locationVisible`, and `consentUpdatedAt`.
+  Prefer asking for an area or city point in the first place. Keep exact home
+  coordinates out of stored fields, logs, and audit snapshots. Hospitals and
+  collection sites can retain their public site points.
+- **Use** the rounded donor point for distance matching only when location
+  visibility is enabled and availability and exact blood group match.
+  `kmToMeters()` converts API radii for MongoDB, and `metersToKm()` converts
+  reported distances back to kilometers.
+- **Show** city and rounded distance in current match DTOs. The donor model
+  omits its point on normal JSON serialization. The donor's own profile may
+  return the stored approximate point through its explicit DTO. If a future
+  public donor map is approved, require location consent and use
+  `approximateLocation(point, 2, { jitter: true })` for any displayed point.
+  Omit donor location data from shared DTOs when consent is withdrawn.
+- Two decimals give an area-level grid, roughly 1 km per step in latitude,
+  with longitude spacing varying by latitude. Jitter is fixed per rounded
+  cell, so repeated renders do not reveal a more precise point. It is only
+  a display adjustment. Avoid using it for matching or treating it as anonymity.
+
+## Index installation and query plan
+
+Run `npm.cmd run indexes:create` in `backend` against the database in
+`DB_NAME`. On a fresh database, install the collection validators first.
+The installer builds the indexes declared by the models and can be rerun.
+It leaves existing indexes in place. Production and Vercel disable Mongoose
+automatic index and collection creation.
+
+For compound indexes, **E** is an equality filter, **S** is sorting, and **R**
+is a range predicate. An omitted leading equality field can limit index
+support for sorting. Partial indexes require a query that implies their
+filter. The geospatial indexes serve spatial queries directly.
+
+| Collection | Index | Query served and ordering |
+|---|---|---|
+| `users` | `{ email: 1 }` unique | `findOne({ email })` finds the sign-in account by canonical email and enforces uniqueness. |
+| `users` | `{ role: 1, accountStatus: 1 }` | `find({ role, accountStatus })` serves admin account queues with equality on both fields. |
+| `donors` | `{ userId: 1 }` unique | `findOne({ userId })` serves `/donors/me` and enforces one profile per account. |
+| `donors` | `{ location: "2dsphere" }` | `$geoNear` with `key: "location"` returns nearest donor points within `maxDistance`. |
+| `donors` | `{ bloodGroup: 1, availability: 1 }` partial | `find({ bloodGroup, availability: true, locationVisible: true })` serves exact-group candidate scans with E/E and the consent filter. |
+| `hospitals` | `{ location: "2dsphere" }` | `find({ location: { $geoWithin: { $geometry: viewport } } })` finds hospitals within a map polygon. |
+| `hospitals` | `{ approvalStatus: 1 }` | `find({ approvalStatus: "pending" })` serves the hospital approval queue. |
+| `bloodRequests` | `{ hospitalId: 1, createdAt: -1 }` | `find({ hospitalId }).sort({ createdAt: -1 })` serves the owning hospital's newest requests with E → S. |
+| `bloodRequests` | `{ bloodGroup: 1, status: 1, urgency: 1 }` | `find({ bloodGroup, status, urgency })` serves request list filters with E/E/E. |
+| `bloodRequests` | `{ location: "2dsphere" }` | `find({ location: { $geoWithin: { $geometry: viewport } } })` serves the request map polygon filter. |
+| `bloodRequests` | `{ expiresAt: 1 }` | `find({ expiresAt: { $lte: now }, status: { $in: ["open", "matched"] } })` serves the expiry sweep with a deadline range scan. It preserves records for history. |
+| `bloodRequests` | `{ createdAt: -1, _id: 1 }` partial | `find({ status: { $in: ["open", "matched"] }, hidden: false, expiresAt: { $gt: now } }).sort({ createdAt: -1, _id: 1 })` serves active browse ordering; expiry remains a residual range filter. |
+| `donorResponses` | `{ requestId: 1, donorId: 1 }` unique | `findOne({ requestId, donorId })` serves response upserts with E/E and enforces one response per donor and request. |
+| `donorResponses` | `{ donorId: 1, respondedAt: -1 }` | `find({ donorId }).sort({ respondedAt: -1 })` serves donor response history with E → S. |
+| `donations` | `{ requestId: 1, donorId: 1 }` unique | `findOne({ requestId, donorId })` serves fulfillment retries with E/E and prevents duplicate confirmations. |
+| `donations` | `{ donorId: 1, confirmedAt: -1 }` | `find({ donorId }).sort({ confirmedAt: -1 })` serves donation history with E → S. |
+| `donations` | `{ requestId: 1 }` | `find({ requestId })` serves fulfillment reconciliation with a single-field index; the unique compound index shares this prefix. |
+| `notifications` | `{ recipientUserId: 1, isRead: 1, createdAt: -1 }` | `find({ recipientUserId, isRead: false }).sort({ createdAt: -1 })` serves unread notifications with E/E → S. |
+| `auditLogs` | `{ entityType: 1, entityId: 1 }` | `find({ entityType, entityId })` serves the audit trail for a record with E/E. |
+| `auditLogs` | `{ actorId: 1, timestamp: -1 }` | `find({ actorId }).sort({ timestamp: -1 })` serves actor history with E → S. |
+
+Verify the indexes from a connected mongosh session:
+
+```javascript
+use bloodlink_dev
+db.donors.getIndexes()
+db.donors.getIndexes().filter(({ key }) => key.location === "2dsphere")
+for (const name of [
+  "users", "donors", "hospitals", "bloodRequests",
+  "donorResponses", "donations", "notifications", "auditLogs"
+]) {
+  print(name);
+  printjson(db.getCollection(name).getIndexes());
+}
+```
+
+## Synthetic fixtures
+
+Run these from `backend`:
+
+```powershell
+python -m pip install -r scripts/requirements.txt
+python scripts/generate_data.py
+```
+
+The generator writes eight collection files plus `fixtures.json` and
+`duplicateEmailAttempt.json` in `scripts/data/`. The latter two are test
+metadata and must stay out of the database. Expect 800 donors in six Pakistani
+cities, 30 hospitals, 300 requests, and 150 donations. Faker supplies names.
+Emails use `example.test`, phone values use a synthetic `+92 000-` pattern,
+and donor coordinates are rounded to two decimals.
+
+Both Faker and Python use seed 42. The Faker version and default fixture
+clock are fixed. Use `--as-of <UTC ISO timestamp>` to generate a new timeline.
+The near-expiry fixture expires 45 seconds after that clock. For a live demo,
+reuse a single explicit UTC timestamp for the run and take the seed/import
+time into account. Historical records retain their intentionally past dates.
+
+`fixtures.json` records the donor without a point, the request/donor pair
+designed at the 10 km boundary, the request with no nearby donors, and the
+near-expiry request ID. Use a distance tolerance when comparing the boundary
+fixture to a geospatial query's distance output.
+
+All users have a `demoPassword` marked **SYNTHETIC ONLY**. The Node importer
+must hash it with bcrypt, store the result as `passwordHash`, and omit
+`demoPassword` from stored documents. It must convert ObjectId and date strings
+to BSON types and preserve the historical request states. The generator writes
+JSON only. The rejected hospital state is now distinct from suspension, so
+reapply the collection validators before importing these fixtures into Atlas.

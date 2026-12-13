@@ -1,0 +1,14 @@
+{
+  "existingUserId": "ee6f624ed72437f0f74bbe2b",
+  "expectedStatus": 409,
+  "notice": "SYNTHETIC ONLY: registration test fixture",
+  "requestBody": {
+    "donorProfile": {
+      "bloodGroup": "O+",
+      "city": "Karachi"
+    },
+    "email": "donor0001@example.test",
+    "password": "BloodLink-Demo-42! (SYNTHETIC ONLY)",
+    "role": "donor"
+  }
+}

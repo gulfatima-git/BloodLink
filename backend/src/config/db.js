@@ -12,12 +12,16 @@ if (!cache.listenersAttached) {
   mongoose.connection.on('error', () => console.error('MongoDB connection error'));
 }
 
-export async function connectDatabase() {
+export async function connectDatabase({
+  autoIndex = config.NODE_ENV !== 'production' && process.env.VERCEL !== '1',
+} = {}) {
   if (cache.promise) return cache.promise;
 
   cache.promise = mongoose
     .connect(config.MONGODB_URI, {
       dbName: config.DB_NAME,
+      autoIndex,
+      autoCreate: autoIndex,
       maxPoolSize: 5,
       serverSelectionTimeoutMS: 5000,
     })

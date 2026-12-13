@@ -740,7 +740,7 @@
                 "requests"
               ]
             },
-            "description": "Caller: Approved hospital. API owner: Member 3.\n\nCreates an `open` request owned by the caller's hospital. `units` is a positive integer, `expiresAt` must be in the future, and `location` is the hospital or collection site. Ownership and status are assigned server-side."
+            "description": "Caller: Approved hospital. API owner: Member 3.\n\nCreates an `open` request owned by the caller's hospital. `units` is a whole number from 1 to 100, `expiresAt` must be in the future, and `location` is the hospital or collection site. Ownership and status are assigned server-side."
           },
           "response": [
             {
@@ -775,7 +775,7 @@
                     "requests"
                   ]
                 },
-                "description": "Caller: Approved hospital. API owner: Member 3.\n\nCreates an `open` request owned by the caller's hospital. `units` is a positive integer, `expiresAt` must be in the future, and `location` is the hospital or collection site. Ownership and status are assigned server-side."
+                "description": "Caller: Approved hospital. API owner: Member 3.\n\nCreates an `open` request owned by the caller's hospital. `units` is a whole number from 1 to 100, `expiresAt` must be in the future, and `location` is the hospital or collection site. Ownership and status are assigned server-side."
               },
               "status": "Created",
               "code": 201,
@@ -820,7 +820,7 @@
                     "requests"
                   ]
                 },
-                "description": "Caller: Approved hospital. API owner: Member 3.\n\nCreates an `open` request owned by the caller's hospital. `units` is a positive integer, `expiresAt` must be in the future, and `location` is the hospital or collection site. Ownership and status are assigned server-side."
+                "description": "Caller: Approved hospital. API owner: Member 3.\n\nCreates an `open` request owned by the caller's hospital. `units` is a whole number from 1 to 100, `expiresAt` must be in the future, and `location` is the hospital or collection site. Ownership and status are assigned server-side."
               },
               "status": "Forbidden",
               "code": 403,
@@ -959,7 +959,7 @@
                 "{{requestId}}"
               ]
             },
-            "description": "Caller: Owning approved hospital or admin. API owner: Member 3.\n\nAccepts text-free field edits: `units`, `urgency`, and `expiresAt` on `open` requests. A separate `{ \"status\": \"cancelled\" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`."
+            "description": "Caller: Owning approved hospital or admin. API owner: Member 3.\n\nAccepts text-free field edits: `units` (whole number from 1 to 100), `urgency`, and `expiresAt` on `open` requests. A separate `{ \"status\": \"cancelled\" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`."
           },
           "response": [
             {
@@ -995,7 +995,7 @@
                     "{{requestId}}"
                   ]
                 },
-                "description": "Caller: Owning approved hospital or admin. API owner: Member 3.\n\nAccepts text-free field edits: `units`, `urgency`, and `expiresAt` on `open` requests. A separate `{ \"status\": \"cancelled\" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`."
+                "description": "Caller: Owning approved hospital or admin. API owner: Member 3.\n\nAccepts text-free field edits: `units` (whole number from 1 to 100), `urgency`, and `expiresAt` on `open` requests. A separate `{ \"status\": \"cancelled\" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`."
               },
               "status": "OK",
               "code": 200,
@@ -1041,7 +1041,7 @@
                     "{{requestId}}"
                   ]
                 },
-                "description": "Caller: Owning approved hospital or admin. API owner: Member 3.\n\nAccepts text-free field edits: `units`, `urgency`, and `expiresAt` on `open` requests. A separate `{ \"status\": \"cancelled\" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`."
+                "description": "Caller: Owning approved hospital or admin. API owner: Member 3.\n\nAccepts text-free field edits: `units` (whole number from 1 to 100), `urgency`, and `expiresAt` on `open` requests. A separate `{ \"status\": \"cancelled\" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`."
               },
               "status": "Conflict",
               "code": 409,
@@ -1554,7 +1554,7 @@
                 "fulfill"
               ]
             },
-            "description": "Caller: Owning approved hospital. API owner: Member 3.\n\nAtomically marks an unexpired `open` or `matched` request fulfilled using accepted responses belonging to that request. `confirmations` must contain distinct response IDs and positive integer `units` that sum to the requested units. An identical retry returns the recorded outcome with `200`. A different confirmation on an already fulfilled request returns `409`."
+            "description": "Caller: Owning approved hospital. API owner: Member 3.\n\nAtomically marks an unexpired `open` or `matched` request fulfilled using accepted responses belonging to that request. `confirmations` must contain distinct response IDs and whole-number `units` from 1 to 100 that sum to the requested units. An identical retry returns the recorded outcome with `200`. A different confirmation on an already fulfilled request returns `409`."
           },
           "response": [
             {
@@ -1591,7 +1591,7 @@
                     "fulfill"
                   ]
                 },
-                "description": "Caller: Owning approved hospital. API owner: Member 3.\n\nAtomically marks an unexpired `open` or `matched` request fulfilled using accepted responses belonging to that request. `confirmations` must contain distinct response IDs and positive integer `units` that sum to the requested units. An identical retry returns the recorded outcome with `200`. A different confirmation on an already fulfilled request returns `409`."
+                "description": "Caller: Owning approved hospital. API owner: Member 3.\n\nAtomically marks an unexpired `open` or `matched` request fulfilled using accepted responses belonging to that request. `confirmations` must contain distinct response IDs and whole-number `units` from 1 to 100 that sum to the requested units. An identical retry returns the recorded outcome with `200`. A different confirmation on an already fulfilled request returns `409`."
               },
               "status": "OK",
               "code": 200,
@@ -1638,7 +1638,7 @@
                     "fulfill"
                   ]
                 },
-                "description": "Caller: Owning approved hospital. API owner: Member 3.\n\nAtomically marks an unexpired `open` or `matched` request fulfilled using accepted responses belonging to that request. `confirmations` must contain distinct response IDs and positive integer `units` that sum to the requested units. An identical retry returns the recorded outcome with `200`. A different confirmation on an already fulfilled request returns `409`."
+                "description": "Caller: Owning approved hospital. API owner: Member 3.\n\nAtomically marks an unexpired `open` or `matched` request fulfilled using accepted responses belonging to that request. `confirmations` must contain distinct response IDs and whole-number `units` from 1 to 100 that sum to the requested units. An identical retry returns the recorded outcome with `200`. A different confirmation on an already fulfilled request returns `409`."
               },
               "status": "Conflict",
               "code": 409,
@@ -2055,7 +2055,7 @@
                 "approve"
               ]
             },
-            "description": "Caller: Admin. API owner: Member 1.\n\nApproves the hospital and activates its linked pending staff accounts. An already approved hospital returns `200`. A suspended hospital returns `409`. An optional `note` is audit-only and limited to 250 characters."
+            "description": "Caller: Admin. API owner: Member 1.\n\nApproves the hospital and activates its linked pending staff accounts. An already approved hospital returns `200`. A suspended or rejected hospital returns `409`. An optional `note` is audit-only and limited to 250 characters."
           },
           "response": [
             {
@@ -2093,7 +2093,7 @@
                     "approve"
                   ]
                 },
-                "description": "Caller: Admin. API owner: Member 1.\n\nApproves the hospital and activates its linked pending staff accounts. An already approved hospital returns `200`. A suspended hospital returns `409`. An optional `note` is audit-only and limited to 250 characters."
+                "description": "Caller: Admin. API owner: Member 1.\n\nApproves the hospital and activates its linked pending staff accounts. An already approved hospital returns `200`. A suspended or rejected hospital returns `409`. An optional `note` is audit-only and limited to 250 characters."
               },
               "status": "OK",
               "code": 200,
@@ -2141,7 +2141,7 @@
                     "approve"
                   ]
                 },
-                "description": "Caller: Admin. API owner: Member 1.\n\nApproves the hospital and activates its linked pending staff accounts. An already approved hospital returns `200`. A suspended hospital returns `409`. An optional `note` is audit-only and limited to 250 characters."
+                "description": "Caller: Admin. API owner: Member 1.\n\nApproves the hospital and activates its linked pending staff accounts. An already approved hospital returns `200`. A suspended or rejected hospital returns `409`. An optional `note` is audit-only and limited to 250 characters."
               },
               "status": "Not Found",
               "code": 404,

@@ -39,6 +39,11 @@
       "key": "hospitalId",
       "value": "660000000000000000000002",
       "type": "string"
+    },
+    {
+      "key": "donorId",
+      "value": "660000000000000000000003",
+      "type": "string"
     }
   ],
   "item": [
@@ -81,7 +86,7 @@
                 "register"
               ]
             },
-            "description": "Caller: Public. API owner: Member 1.\n\nRegisters a donor or hospital staff account. Public registration accepts only `donor` and `hospital`. Donors start `active`. Hospital users and their hospital start `pending`. For `hospital`, replace `donorProfile` with `hospitalProfile: { name, city, location }`. For `donor`, send `donorProfile: { bloodGroup, city }`. Availability and location visibility start off. Registration returns account metadata without issuing a token."
+            "description": "Caller: Public. API owner: Member 1.\n\nRegisters a donor or hospital staff account. Public registration accepts only `donor` and `hospital`. Donors start `active`. Hospital users and their hospital start `pending`. For `hospital`, replace `donorProfile` with `hospitalProfile: { name, city, location }`. For `donor`, send `donorProfile: { bloodGroup, city }` with optional `location` and `phone`. Passwords require at least eight characters, including uppercase, lowercase, a digit, and a symbol. Hospital registration includes `data.approvalStatus: \"pending\"`. Availability and location visibility start off. Registration returns account metadata without issuing a token."
           },
           "response": [
             {
@@ -120,7 +125,7 @@
                     "register"
                   ]
                 },
-                "description": "Caller: Public. API owner: Member 1.\n\nRegisters a donor or hospital staff account. Public registration accepts only `donor` and `hospital`. Donors start `active`. Hospital users and their hospital start `pending`. For `hospital`, replace `donorProfile` with `hospitalProfile: { name, city, location }`. For `donor`, send `donorProfile: { bloodGroup, city }`. Availability and location visibility start off. Registration returns account metadata without issuing a token."
+                "description": "Caller: Public. API owner: Member 1.\n\nRegisters a donor or hospital staff account. Public registration accepts only `donor` and `hospital`. Donors start `active`. Hospital users and their hospital start `pending`. For `hospital`, replace `donorProfile` with `hospitalProfile: { name, city, location }`. For `donor`, send `donorProfile: { bloodGroup, city }` with optional `location` and `phone`. Passwords require at least eight characters, including uppercase, lowercase, a digit, and a symbol. Hospital registration includes `data.approvalStatus: \"pending\"`. Availability and location visibility start off. Registration returns account metadata without issuing a token."
               },
               "status": "Created",
               "code": 201,
@@ -169,7 +174,7 @@
                     "register"
                   ]
                 },
-                "description": "Caller: Public. API owner: Member 1.\n\nRegisters a donor or hospital staff account. Public registration accepts only `donor` and `hospital`. Donors start `active`. Hospital users and their hospital start `pending`. For `hospital`, replace `donorProfile` with `hospitalProfile: { name, city, location }`. For `donor`, send `donorProfile: { bloodGroup, city }`. Availability and location visibility start off. Registration returns account metadata without issuing a token."
+                "description": "Caller: Public. API owner: Member 1.\n\nRegisters a donor or hospital staff account. Public registration accepts only `donor` and `hospital`. Donors start `active`. Hospital users and their hospital start `pending`. For `hospital`, replace `donorProfile` with `hospitalProfile: { name, city, location }`. For `donor`, send `donorProfile: { bloodGroup, city }` with optional `location` and `phone`. Passwords require at least eight characters, including uppercase, lowercase, a digit, and a symbol. Hospital registration includes `data.approvalStatus: \"pending\"`. Availability and location visibility start off. Registration returns account metadata without issuing a token."
               },
               "status": "Conflict",
               "code": 409,
@@ -220,7 +225,7 @@
                 "login"
               ]
             },
-            "description": "Caller: Public. API owner: Member 1.\n\nAccepts email and password. Issues an access token for an active account. Pending or suspended accounts receive `403` after valid credentials. Invalid credentials return the same `401` response for unknown emails and wrong passwords."
+            "description": "Caller: Public. API owner: Member 1.\n\nAccepts email and password. Active users and pending hospital staff receive an access token. Hospital logins include `data.approvalStatus` and pending staff lack access to approval-gated operations. Suspended accounts receive `403` after valid credentials. Invalid credentials return the same `401` response for unknown emails and wrong passwords."
           },
           "response": [
             {
@@ -259,7 +264,7 @@
                     "login"
                   ]
                 },
-                "description": "Caller: Public. API owner: Member 1.\n\nAccepts email and password. Issues an access token for an active account. Pending or suspended accounts receive `403` after valid credentials. Invalid credentials return the same `401` response for unknown emails and wrong passwords."
+                "description": "Caller: Public. API owner: Member 1.\n\nAccepts email and password. Active users and pending hospital staff receive an access token. Hospital logins include `data.approvalStatus` and pending staff lack access to approval-gated operations. Suspended accounts receive `403` after valid credentials. Invalid credentials return the same `401` response for unknown emails and wrong passwords."
               },
               "status": "OK",
               "code": 200,
@@ -308,7 +313,7 @@
                     "login"
                   ]
                 },
-                "description": "Caller: Public. API owner: Member 1.\n\nAccepts email and password. Issues an access token for an active account. Pending or suspended accounts receive `403` after valid credentials. Invalid credentials return the same `401` response for unknown emails and wrong passwords."
+                "description": "Caller: Public. API owner: Member 1.\n\nAccepts email and password. Active users and pending hospital staff receive an access token. Hospital logins include `data.approvalStatus` and pending staff lack access to approval-gated operations. Suspended accounts receive `403` after valid credentials. Invalid credentials return the same `401` response for unknown emails and wrong passwords."
               },
               "status": "Unauthorized",
               "code": 401,
@@ -382,7 +387,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"660000000000000000000003\",\n    \"bloodGroup\": \"O+\",\n    \"availability\": \"available\",\n    \"locationVisible\": true,\n    \"city\": \"Karachi\",\n    \"approximateLocation\": {\n      \"type\": \"Point\",\n      \"coordinates\": [\n        67.07,\n        24.91\n      ]\n    },\n    \"contactPreference\": \"inApp\",\n    \"updatedAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"660000000000000000000003\",\n    \"bloodGroup\": \"O+\",\n    \"availability\": \"available\",\n    \"locationVisible\": true,\n    \"city\": \"Karachi\",\n    \"approximateLocation\": {\n      \"type\": \"Point\",\n      \"coordinates\": [\n        67.07,\n        24.91\n      ]\n    },\n    \"contactPreference\": \"inApp\",\n    \"updatedAt\": \"2030-01-15T10:00:00.000Z\",\n    \"phone\": null,\n    \"consentUpdatedAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
             },
             {
               "name": "404 Not Found",
@@ -452,7 +457,7 @@
                 "me"
               ]
             },
-            "description": "Caller: Donor. API owner: Member 1.\n\nUpdates supplied profile fields only. Editable fields are `bloodGroup`, `city`, `availability`, `locationVisible`, `approximateLocation`, and `contactPreference`. The only supported contact preference is `inApp`. `approximateLocation` may be null when visibility is false. Sharing requires a point and explicit `locationVisible: true`. Send an area-level point and exclude home address and phone."
+            "description": "Donor only. Updates the authenticated donor. Availability uses available/unavailable. Accepts one of approximateLocation and location, and an optional owner-only phone."
           },
           "response": [
             {
@@ -488,7 +493,7 @@
                     "me"
                   ]
                 },
-                "description": "Caller: Donor. API owner: Member 1.\n\nUpdates supplied profile fields only. Editable fields are `bloodGroup`, `city`, `availability`, `locationVisible`, `approximateLocation`, and `contactPreference`. The only supported contact preference is `inApp`. `approximateLocation` may be null when visibility is false. Sharing requires a point and explicit `locationVisible: true`. Send an area-level point and exclude home address and phone."
+                "description": "Donor only. Updates the authenticated donor. Availability uses available/unavailable. Accepts one of approximateLocation and location, and an optional owner-only phone."
               },
               "status": "OK",
               "code": 200,
@@ -499,7 +504,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"660000000000000000000003\",\n    \"bloodGroup\": \"O+\",\n    \"availability\": \"available\",\n    \"locationVisible\": true,\n    \"city\": \"Karachi\",\n    \"approximateLocation\": {\n      \"type\": \"Point\",\n      \"coordinates\": [\n        67.07,\n        24.91\n      ]\n    },\n    \"contactPreference\": \"inApp\",\n    \"updatedAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"660000000000000000000003\",\n    \"bloodGroup\": \"O+\",\n    \"availability\": \"available\",\n    \"locationVisible\": true,\n    \"city\": \"Karachi\",\n    \"approximateLocation\": {\n      \"type\": \"Point\",\n      \"coordinates\": [\n        67.07,\n        24.91\n      ]\n    },\n    \"contactPreference\": \"inApp\",\n    \"updatedAt\": \"2030-01-15T10:00:00.000Z\",\n    \"phone\": null,\n    \"consentUpdatedAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
             },
             {
               "name": "422 Unprocessable Content",
@@ -534,7 +539,7 @@
                     "me"
                   ]
                 },
-                "description": "Caller: Donor. API owner: Member 1.\n\nUpdates supplied profile fields only. Editable fields are `bloodGroup`, `city`, `availability`, `locationVisible`, `approximateLocation`, and `contactPreference`. The only supported contact preference is `inApp`. `approximateLocation` may be null when visibility is false. Sharing requires a point and explicit `locationVisible: true`. Send an area-level point and exclude home address and phone."
+                "description": "Donor only. Updates the authenticated donor. Availability uses available/unavailable. Accepts one of approximateLocation and location, and an optional owner-only phone."
               },
               "status": "Unprocessable Content",
               "code": 422,
@@ -2155,6 +2160,21 @@
               "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Hospital not found\"\n  }\n}"
             }
           ]
+        },
+        {
+          "name": "GET /admin/donors/:id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/donors/{{donorId}}",
+            "description": "Admin-only donor metadata. Phone, location, and linked account ID are omitted."
+          },
+          "response": []
         }
       ]
     }

@@ -67,7 +67,7 @@ test('sets CORS headers only for an allowed origin without allowing credentials'
 
 test('rate limits the auth namespace and returns a standard 429', async () => {
   for (let attempt = 0; attempt < 10; attempt += 1) {
-    await request(app).post('/api/v1/auth/login').expect(404);
+    await request(app).post('/api/v1/auth/login').expect(422);
   }
 
   await request(app)
@@ -87,13 +87,7 @@ validationError.addError(
 
 test.each(
   [
-    [
-      badRequest('Invalid request', [{ path: 'x' }]),
-      400,
-      'BAD_REQUEST',
-      'Invalid request',
-      [{ path: 'x' }],
-    ],
+    [badRequest('Invalid request', [{ path: 'x' }]), 400, 'BAD_REQUEST', 'Invalid request'],
     [unauthorized(), 401, 'UNAUTHORIZED', 'Authentication required'],
     [forbidden(), 403, 'FORBIDDEN', 'Access forbidden'],
     [notFound(), 404, 'NOT_FOUND', 'Resource not found'],

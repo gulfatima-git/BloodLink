@@ -8,6 +8,7 @@ import {
   unauthorized,
   unprocessable,
 } from '../utils/app-error.js';
+import { publicError } from './public-errors.js';
 
 const bodyErrors = new Map([
   ['entity.parse.failed', 'Invalid JSON body'],
@@ -22,14 +23,13 @@ export function notFound(_req, _res, next) {
   return next(missing('Route not found'));
 }
 
-export function errorHandler(error, _req, res, next) {
-  if (res.headersSent) return next(error);
-
-  const { statusCode, code, message, details } = normalizeError(error);
-  return res.status(statusCode).json({
-    success: false,
-    error: { code, message, ...(details === undefined ? {} : { details }) },
-  });
+export function errorHandler(error, _req, res, _next) {
+  if (res.headersSent) {
+    res.destroy();
+    return;
+  }
+  const { status, body } = publicError(normalizeError(error));
+  return res.set('Cache-Control', 'no-store').status(status).json(body);
 }
 
 function normalizeError(error) {

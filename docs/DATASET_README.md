@@ -67,11 +67,11 @@ The weights are illustrative test data. Shares are rounded independently.
 
 **Synthetic application password for every account below:** `BloodLink-Demo-42! (SYNTHETIC ONLY)`
 
-| Scenario | Email | Expected behavior when the auth routes are implemented |
+| Scenario | Email | Expected behavior |
 |---|---|---|
 | Admin | `admin@example.test` | Active administrator |
 | Approved hospital | `staff01@example.test` | Active hospital staff with approved workflows |
-| Pending hospital | `staff04@example.test` | Correct credentials hit the account gate with HTTP 403 |
+| Pending hospital | `staff04@example.test` | Can sign in with `approvalStatus: "pending"`. Approval-gated workflows stay locked. |
 | Rejected hospital | `staff05@example.test` | Staff account is suspended. Protected workflows are blocked |
 | Donor at the 10 km boundary | `donor0001@example.test` | Active donor with consent and availability on |
 | Donor without coordinates | `donor0002@example.test` | Active donor whose location sharing is off |

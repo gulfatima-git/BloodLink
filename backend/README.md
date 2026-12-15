@@ -19,6 +19,27 @@ without fixed egress IP addresses. This permits connection attempts from any
 IPv4 address. The database user is scoped to `readWrite` on `bloodlink_dev`.
 For local development with Compass, the current public IP entry is sufficient.
 
+## Passwords and access tokens
+
+`src/services/authService.js` uses bcrypt with a fresh salt per password.
+`BCRYPT_SALT_ROUNDS` defaults to 12. User queries exclude `passwordHash` by
+default. Login explicitly selects it for comparison and returns an allowlisted
+user object.
+
+BloodLink uses HS256 because the same backend signs and verifies its tokens
+with a server-only secret. Verification allows only HS256 and checks expiry.
+The token includes the user ID, role, account status, and JWT timestamps.
+A signed JWT can be decoded by whoever holds it, so exclude email, phone,
+passwords, hashes, and other profile information. Small tokens also keep
+the authorization header short.
+
+For the course deployment, use access tokens only with the configured
+one-hour expiry and sign in again after expiry. Serverless instances can
+verify the same token independently. Refresh tokens make sessions smoother
+but require secure storage, rotation, and revocation across instances.
+For protected operations, check current account and hospital approval
+status server-side because token claims can become stale.
+
 ## Model integrity
 
 The eight Mongoose models are in `src/models` and exported from

@@ -58,6 +58,7 @@ Match, donor response, and other shared DTOs exclude donor phone numbers, exact 
 | `POST /auth/login` | Public | Member 1 | Member 2, Member 4 |
 | `GET /donors/me` | Donor | Member 1 | Member 2 |
 | `PATCH /donors/me` | Donor | Member 1 | Member 2 |
+| `GET /admin/donors/:id` | Admin | Member 1 | Member 4 |
 | `GET /requests` | Any active role | Member 3 | Member 2, Member 4 |
 | `POST /requests` | Approved hospital | Member 3 | Member 2 |
 | `GET /requests/:id` | Owning approved hospital or admin | Member 3 | Member 2, Member 4 |
@@ -71,11 +72,40 @@ Match, donor response, and other shared DTOs exclude donor phone numbers, exact 
 | `GET /admin/analytics` | Admin | Member 1 | Member 4 |
 | `PATCH /admin/hospitals/:id/approve` | Admin | Member 1 | Member 4 |
 
+## Route guard wiring
+
+Run `authenticate` first on protected routes. Use `authorize('donor', 'hospital', 'admin')`
+where the table says **any active role**. Authentication verifies the token and
+loads the current role and account status from MongoDB. A pending hospital
+can sign in, but `authorize` requires an active account. The rows below
+describe how to wire the feature handlers as they are implemented.
+
+| Route | Guards after authentication |
+|---|---|
+| `POST /auth/register`, `POST /auth/login` | Public. Apply rate limiting and payload validation. |
+| `GET /donors/me`, `PATCH /donors/me` | `authorize('donor')`. Scope the profile query to `req.user.id`. |
+| `GET /admin/donors/:id` | `authorize('admin')`. Fetch a donor by profile ID and use the redacted admin DTO. |
+| `GET /requests` | Any active role. For `scope=mine`, require an approved hospital and use `req.hospital.id`. For `scope=all`, require admin. |
+| `POST /requests` | `authorize('hospital')`, then `requireApprovedHospital`. Take the hospital ID from `req.hospital.id`. |
+| `GET /requests/:id`, `PATCH /requests/:id` | `authorize('hospital', 'admin')`, then `requireOwnerOrAdmin(loadRequestHospitalId, { ownerType: 'hospital' })`. |
+| `GET /requests/:id/matches` | `authorize('hospital')`, then `requireOwnerOrAdmin(loadRequestHospitalId, { ownerType: 'hospital', allowAdmin: false })`. |
+| `GET /requests/:id/responses`, `POST /requests/:id/fulfill` | `authorize('hospital')`, then `requireOwnerOrAdmin(loadRequestHospitalId, { ownerType: 'hospital', allowAdmin: false })`. |
+| `POST /requests/:id/responses` | `authorize('donor')`. Derive the donor ID from the authenticated account and enforce request visibility and eligibility in the service. |
+| `GET /notifications` | Any active role. Scope the list to `req.user.id`. |
+| `PATCH /notifications/:id/read` | Any active role, then `requireOwnerOrAdmin(loadNotificationRecipientId, { allowAdmin: false })`. |
+| `GET /admin/analytics`, `PATCH /admin/hospitals/:id/approve` | `authorize('admin')`. |
+
+Validate path IDs before loading ownership. The illustrated loaders return
+the owner ID from MongoDB or `null` when the resource is absent. Retain
+ownership and expected-state filters in writes. The guards return `401` for
+missing or invalid credentials and missing accounts, `403` for role or account
+restrictions, and `404` for a missing or out-of-scope resource.
+
 ## Endpoint DTO examples
 
 ### `POST /auth/register`
 
-Registers a donor or hospital staff account. Public registration accepts only `donor` and `hospital`. Donors start `active`. Hospital users and their hospital start `pending`. For `hospital`, replace `donorProfile` with `hospitalProfile: { name, city, location }`. For `donor`, send `donorProfile: { bloodGroup, city }`. Availability and location visibility start off. Registration returns account metadata without issuing a token.
+Registers a donor or hospital staff account. Public registration accepts only `donor` and `hospital`. Donors start `active`. Hospital users and their hospital start `pending`. For `hospital`, replace `donorProfile` with `hospitalProfile: { name, city, location }`. For `donor`, send `donorProfile: { bloodGroup, city }` with optional `location` and `phone`. Passwords require at least eight characters, including uppercase, lowercase, a digit, and a symbol. Hospital registration includes `data.approvalStatus: "pending"`. Availability and location visibility start off. Registration returns account metadata without issuing a token.
 
 **Request** `POST /api/v1/auth/register`
 
@@ -121,7 +151,7 @@ Registers a donor or hospital staff account. Public registration accepts only `d
 
 ### `POST /auth/login`
 
-Accepts email and password. Issues an access token for an active account. Pending or suspended accounts receive `403` after valid credentials. Invalid credentials return the same `401` response for unknown emails and wrong passwords.
+Accepts email and password. Active users and pending hospital staff receive an access token. Hospital logins include `data.approvalStatus` and pending staff lack access to approval-gated operations. Suspended accounts receive `403` after valid credentials. Invalid credentials return the same `401` response for unknown emails and wrong passwords.
 
 **Request** `POST /api/v1/auth/login`
 
@@ -190,6 +220,8 @@ Body omitted.
       ]
     },
     "contactPreference": "inApp",
+    "phone": null,
+    "consentUpdatedAt": "2030-01-15T10:00:00.000Z",
     "updatedAt": "2030-01-15T10:00:00.000Z"
   }
 }
@@ -209,7 +241,7 @@ Body omitted.
 
 ### `PATCH /donors/me`
 
-Updates supplied profile fields only. Editable fields are `bloodGroup`, `city`, `availability`, `locationVisible`, `approximateLocation`, and `contactPreference`. The only supported contact preference is `inApp`. `approximateLocation` may be null when visibility is false. Sharing requires a point and explicit `locationVisible: true`. Send an area-level point and exclude home address and phone.
+Updates supplied profile fields only. Editable fields are `bloodGroup`, `city`, `availability`, `locationVisible`, `approximateLocation` (or `location`), `contactPreference`, and `phone`. Send at most one location field. A null location is allowed when sharing is off; sharing requires a point. The supported contact preference is `inApp`. The owner can read and update their own phone, or clear it with null. Admin and public views omit phone. An actual change to availability or location visibility updates `consentUpdatedAt`.
 
 **Request** `PATCH /api/v1/donors/me`
 
@@ -246,6 +278,8 @@ Updates supplied profile fields only. Editable fields are `bloodGroup`, `city`, 
       ]
     },
     "contactPreference": "inApp",
+    "phone": null,
+    "consentUpdatedAt": "2030-01-15T10:00:00.000Z",
     "updatedAt": "2030-01-15T10:00:00.000Z"
   }
 }
@@ -268,6 +302,13 @@ Updates supplied profile fields only. Editable fields are `bloodGroup`, `city`, 
   }
 }
 ```
+
+### `GET /admin/donors/:id`
+
+An active admin can read donor profile metadata by donor profile ID. The
+response excludes phone, coordinates, and the linked account ID. Returns
+`400` for an invalid ID, `403` for a disallowed role, or `404` for a missing
+profile.
 
 ### `GET /requests`
 

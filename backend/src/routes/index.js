@@ -6,14 +6,19 @@ import { asyncHandler } from '../middleware/async-handler.js';
 import { requireDatabase } from '../middleware/require-database.js';
 import { validate } from '../middleware/validate.js';
 import { sendSuccess } from '../utils/response.js';
+import { authRouter } from './auth.js';
+import { adminDonorRouter, donorRouter } from './donors.js';
 
 export const apiRouter = Router();
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/donors', donorRouter);
+apiRouter.use('/admin/donors', adminDonorRouter);
 
 apiRouter.get('/health', getHealth);
 apiRouter.get('/health/ready', requireDatabase, getHealth);
 
 if (config.NODE_ENV !== 'production') {
-  const echoSchema = z.object({ name: z.string().trim().min(1).max(80) });
+  const echoSchema = z.strictObject({ name: z.string().trim().min(1).max(80) });
 
   apiRouter.post(
     '/demo/echo',

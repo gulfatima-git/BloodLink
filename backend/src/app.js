@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import { config } from './config/env.js';
 import { authRateLimit } from './middleware/auth-rate-limit.js';
 import { errorHandler, notFound } from './middleware/errors.js';
+import { rejectUnsafeInput } from './middleware/reject-unsafe-input.js';
 import { apiRouter } from './routes/index.js';
 import { sendSuccess } from './utils/response.js';
 
@@ -19,8 +20,16 @@ if (config.NODE_ENV === 'development' && ['info', 'debug'].includes(config.LOG_L
   app.use(morgan(':method :status :response-time ms'));
 }
 
-app.use('/api/v1/auth', authRateLimit);
+app.use(
+  '/api/v1/auth',
+  (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    return next();
+  },
+  authRateLimit,
+);
 app.use(express.json({ limit: '100kb' }));
+app.use(rejectUnsafeInput);
 app.use('/api/v1', apiRouter);
 app.use(notFound);
 app.use(errorHandler);

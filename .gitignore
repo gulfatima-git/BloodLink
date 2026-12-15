@@ -3,6 +3,7 @@
 !/docs/API_CONTRACT.md
 !/docs/BloodLink.postman_collection.json
 !/docs/DATASET_README.md
+!/docs/SECURITY_NOTES.md
 node_modules/
 dist/
 .env

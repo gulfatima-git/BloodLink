@@ -2,6 +2,8 @@
 
 **SYNTHETIC DATA ONLY.** All names, accounts, phone values, and events are fictional. Donor points are area-level fixtures. Never use real patient, donor, or hospital records in this demo.
 
+The 50 fictional hospitals use Pakistani-style names and are located in 18 Pakistani cities. User names come from the Pakistani Faker locale, donor phone fixtures use a synthetic +92 pattern, and sample notifications are written in English.
+
 ## Generate and seed
 
 From a fresh clone, use PowerShell and Node 24:
@@ -41,25 +43,27 @@ The seeder prepares the data and hashes new demo passwords individually using `B
 
 | Collection | Count |
 |---|---:|
-| `users` | 831 |
-| `donors` | 800 |
-| `hospitals` | 30 |
-| `bloodRequests` | 300 |
-| `donorResponses` | 638 |
-| `donations` | 150 |
-| `notifications` | 58 |
-| `auditLogs` | 58 |
+| `users` | 1051 |
+| `donors` | 1000 |
+| `hospitals` | 50 |
+| `bloodRequests` | 500 |
+| `donorResponses` | 1030 |
+| `donations` | 250 |
+| `notifications` | 102 |
+| `auditLogs` | 102 |
 
 | Blood group | Donors | Share |
 |---|---:|---:|
-| O+ | 248 | 31.00% |
-| B+ | 229 | 28.63% |
-| A+ | 185 | 23.13% |
-| AB+ | 56 | 7.00% |
+| O+ | 315 | 31.50% |
+| B+ | 298 | 29.80% |
+| A+ | 227 | 22.70% |
+| AB+ | 68 | 6.80% |
 | O− | 28 | 3.50% |
 | B− | 23 | 2.88% |
 | A− | 22 | 2.75% |
 | AB− | 9 | 1.13% |
+
+The demo has 14 donor cities and at least one open request with a matching lead within 10 km in each. Requests span 15 cities including the deliberate Gwadar no-match case.
 
 The weights are illustrative test data. Shares are rounded independently.
 

@@ -17,7 +17,7 @@ DEFAULT_AS_OF = "2026-12-13T19:00:00Z"
 DEMO_PASSWORD = "BloodLink-Demo-42! (SYNTHETIC ONLY)"
 EARTH_RADIUS_KM = 6378.1
 
-# Area-level city centers in GeoJSON order. Counts total 800.
+# Area-level city centers in GeoJSON order. The core clusters total 800 donors.
 CITIES = {
     "Karachi": (67.0011, 24.8607, 240),
     "Lahore": (74.3587, 31.5204, 180),
@@ -26,11 +26,42 @@ CITIES = {
     "Peshawar": (71.5249, 34.0151, 95),
     "Quetta": (67.0016, 30.1798, 75),
 }
+# Area-level centers for the additional hospital locations.
+ADDITIONAL_HOSPITAL_CITIES = {
+    "Hyderabad": (68.3737, 25.3960),
+    "Sukkur": (68.8574, 27.7052),
+    "Multan": (71.5249, 30.1575),
+    "Bahawalpur": (71.6911, 29.3956),
+    "Rawalpindi": (73.0479, 33.5651),
+    "Abbottabad": (73.2215, 34.1688),
+    "Mardan": (72.0404, 34.1989),
+    "Turbat": (63.0497, 26.0038),
+    "Gilgit": (74.3080, 35.9208),
+    "Skardu": (75.6333, 35.2971),
+    "Muzaffarabad": (73.4711, 34.3700),
+    "Gwadar": (62.3225, 25.1264),
+}
+# Add 25 donors in each of eight new cities while preserving the original clusters.
+NEW_DONOR_CITIES = (
+    "Hyderabad", "Sukkur", "Multan", "Bahawalpur",
+    "Rawalpindi", "Abbottabad", "Gilgit", "Muzaffarabad",
+)
+DONOR_CITIES = {
+    **CITIES,
+    **{city: (*ADDITIONAL_HOSPITAL_CITIES[city], 25) for city in NEW_DONOR_CITIES},
+}
+HOSPITAL_NAMES = (
+    "Umeed Markazi Hospital",
+    "Roshan Sehat Medical Centre",
+    "Nai Zindagi General Hospital",
+    "Mehran Sehat Hospital",
+    "Sukoon Community Hospital",
+)
 BLOOD_GROUPS = ("O+", "B+", "A+", "AB+", "O-", "B-", "A-", "AB-")
 # Illustrative skew for testing. These weights are not clinical statistics.
 BLOOD_GROUP_WEIGHTS = (33, 31, 23, 6, 3, 2, 1.5, 0.5)
 NEIGHBORHOOD_OFFSETS = ((-0.06, 0.01), (0, 0), (0.05, -0.03), (0.03, 0.06))
-STATUS_COUNTS = {"draft": 5, "open": 112, "matched": 55, "fulfilled": 75, "cancelled": 25, "expired": 28}
+STATUS_COUNTS = {"draft": 10, "open": 190, "matched": 90, "fulfilled": 125, "cancelled": 40, "expired": 45}
 
 
 def object_id(collection, index):
@@ -56,7 +87,7 @@ def point(lng, lat):
 
 
 def cluster_point(city, precision):
-    lng, lat, _ = CITIES[city]
+    lng, lat, _ = DONOR_CITIES[city]
     lng_offset, lat_offset = random.choice(NEIGHBORHOOD_OFFSETS)
     return point(
         round(lng + lng_offset + random.gauss(0, 0.015), precision),
@@ -75,8 +106,8 @@ def make_user(fake, index, email, role, status, created):
 def generate_people(fake, as_of):
     users, donors, hospitals = [], [], []
     onboarding = as_of - timedelta(days=365)
-    for city, (_, _, count) in CITIES.items():
-        for _ in range(count):
+    for city, (lng, lat, count) in DONOR_CITIES.items():
+        for city_index in range(count):
             index = len(donors)
             created = onboarding + timedelta(hours=index)
             status = "suspended" if random.random() < 0.07 else "active"
@@ -89,6 +120,12 @@ def generate_people(fake, as_of):
                 location=cluster_point(city, 2), consentUpdatedAt=iso(created),
                 contactPreference="inApp", phone=f"+92 000-{index + 1:07}",
             )
+            if city in NEW_DONOR_CITIES and city_index == 0:
+                user["accountStatus"] = "active"
+                donor.update(
+                    bloodGroup="O+", availability=True, locationVisible=True,
+                    location=point(round(lng, 2), round(lat, 2)),
+                )
             donors.append(donor)
 
     donors[0].update(bloodGroup="O+", availability=True, locationVisible=True, location=point(67.0, 24.86))
@@ -102,24 +139,35 @@ def generate_people(fake, as_of):
 
     # Use one remote approved hospital to guarantee zero matches within 50 km.
     hospital_cities = [city for city in CITIES for _ in range(5)]
-    hospital_cities[-1] = "Gwadar"
+    additional = iter(ADDITIONAL_HOSPITAL_CITIES)
+    for index in range(len(hospital_cities)):
+        if index % 5 >= 3:
+            hospital_cities[index] = next(additional)
+    hospital_cities.extend(NEW_DONOR_CITIES)
+    hospital_cities.extend(list(DONOR_CITIES)[:12])
     for index, city in enumerate(hospital_cities):
         position = index % 5
-        approval = "approved" if city == "Gwadar" or position < 3 else (
+        approval = "approved" if city == "Gwadar" or 30 <= index < 38 or position < 3 else (
             "pending" if position == 3 else "rejected"
         )
         account_status = {"approved": "active", "pending": "pending", "rejected": "suspended"}[approval]
         created = onboarding + timedelta(days=index)
         staff = make_user(fake, len(users), f"staff{index + 1:02}@example.test", "hospital", account_status, created)
         users.append(staff)
-        location = point(62.3225, 25.1264) if city == "Gwadar" else cluster_point(city, 4)
+        # Keep the random sequence stable for existing matching fixtures.
+        if city in CITIES:
+            original_location = cluster_point(city, 4)
+        location = (
+            point(*ADDITIONAL_HOSPITAL_CITIES[city])
+            if city in ADDITIONAL_HOSPITAL_CITIES else original_location
+        )
         if index == 0:
             # The donor stays on the coarse grid. Offset the public site by 10 km.
             lng, lat = donors[0]["location"]["coordinates"]
             location = point(lng, lat + degrees(10 / EARTH_RADIUS_KM))
         hospitals.append(record(
             "hospitals", index, created, staffUserIds=[staff["_id"]], city=city,
-            name=f"Synthetic {city} Hospital {index + 1:02}",
+            name=f"{city} {HOSPITAL_NAMES[position]} {index + 1:02} (Synthetic)",
             contactEmail=f"facility{index + 1:02}@example.test", approvalStatus=approval,
             location=location,
         ))
@@ -145,23 +193,32 @@ def generate_requests(as_of, users, donors, hospitals):
     approved = [hospital for hospital in hospitals if hospital["approvalStatus"] == "approved"]
     # Gwadar is reserved for the no-match demonstration.
     routine_hospitals = [hospital for hospital in approved if hospital["city"] != "Gwadar"]
+    by_city = {hospital["city"]: hospital for hospital in reversed(routine_hospitals)}
+    showcase = [by_city[city] for city in DONOR_CITIES]
+    # Keep the first three special request IDs and guarantee one open request per donor city.
+    open_fixtures = 3 + len(showcase)
     states = [
         state for state, count in STATUS_COUNTS.items()
-        for _ in range(count - (3 if state == "open" else 0))
+        for _ in range(count - (open_fixtures if state == "open" else 0))
     ]
     random.shuffle(states)
-    contribution_counts = [1, 2, 3] * 25
+    contribution_counts = [1, 2, 3] * 41 + [1, 3]
     random.shuffle(contribution_counts)
 
-    for index, status in enumerate(["open"] * 3 + states):
-        hospital = (
-            hospitals[0] if index == 0 else approved[-1] if index == 1 else random.choice(routine_hospitals)
-        )
+    for index, status in enumerate(["open"] * open_fixtures + states):
+        if index == 0:
+            hospital = hospitals[0]
+        elif index == 1:
+            hospital = next(hospital for hospital in approved if hospital["city"] == "Gwadar")
+        elif 3 <= index < open_fixtures:
+            hospital = showcase[index - 3]
+        else:
+            hospital = random.choice(routine_hospitals)
         actor_id = hospital["staffUserIds"][0]
         num_confirmations = contribution_counts.pop() if status == "fulfilled" else 0
         min_donors = max(num_confirmations, 1) if status in {"fulfilled", "matched"} else 0
         groups = [group for group in BLOOD_GROUPS if len(pool[hospital["city"], group]) >= min_donors]
-        group = "O+" if index in (0, 1) else random.choices(
+        group = "O+" if index in (0, 1) or (3 <= index < open_fixtures and hospital["city"] in NEW_DONOR_CITIES) else random.choices(
             groups, [BLOOD_GROUP_WEIGHTS[BLOOD_GROUPS.index(g)] for g in groups]
         )[0]
         candidate_donors = pool[hospital["city"], group]

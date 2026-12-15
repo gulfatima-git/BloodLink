@@ -1,14 +1,14 @@
 {
   "asOf": "2026-12-13T19:00:00.000Z",
   "counts": {
-    "auditLogs": 58,
-    "bloodRequests": 300,
-    "donations": 150,
-    "donorResponses": 638,
-    "donors": 800,
-    "hospitals": 30,
-    "notifications": 58,
-    "users": 831
+    "auditLogs": 102,
+    "bloodRequests": 500,
+    "donations": 250,
+    "donorResponses": 1030,
+    "donors": 1000,
+    "hospitals": 50,
+    "notifications": 102,
+    "users": 1051
   },
   "expiresSoonRequestId": "4fed8f7d3f9ab8818af36df3",
   "noCoordinatesDonorId": "2cff4657e94a879255803550",

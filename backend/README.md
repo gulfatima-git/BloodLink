@@ -212,6 +212,43 @@ for (const name of [
 
 ## Synthetic fixtures
 
+### Proximity query evidence
+
+From mongosh connected to the seeded cluster, run:
+
+```javascript
+use bloodlink_dev
+load("C:/Gul/BloodLink/backend/scripts/verifyGeoNear.mongosh")
+```
+
+The [read-only script](scripts/verifyGeoNear.mongosh) shows the full aggregation
+and prints the seeded boundary donor's `distanceMeters`, its exclusion at
+9,999.99 m, and the `GEO_NEAR_2DSPHERE` stage from
+`db.donors.explain("executionStats").aggregate(pipeline)`. It uses the stored
+fixture coordinates even if the fixture request's deadline has passed. The
+HTTP route still enforces expiry and returns rounded `distanceKmApprox`
+instead of the internal meter value.
+
+`$geoNear` must be first and uses the `location` geospatial index. It
+computes distances within the aggregation so BloodLink can filter linked
+accounts, project safe fields, and paginate. `$near` is a find predicate
+that sorts by distance and cannot be used in an aggregation pipeline.
+`$geoWithin` filters membership in a region without distance ordering.
+[MongoDB geospatial query reference](https://www.mongodb.com/docs/manual/reference/operator/aggregation/geonear/)
+
+Atlas Free clusters cap aggregation pipelines at 50 stages and do not spill
+aggregation work to disk. Keep the radius and page size bounded and check
+`explain` before increasing the search workload.
+[Atlas Free Cluster Limits](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/)
+
+### Generate fixture data
+
+T-04 is covered by `test/matches-seeded.test.js`. Set
+`BLOODLINK_MATCH_TEST_URI` to a disposable MongoDB server and run
+`npm.cmd test -- --runTestsByPath test/matches-seeded.test.js`. The test
+loads the checked-in fixtures into a uniquely named test database, checks
+the radius boundary and repeatable, disjoint pages, then drops that database.
+
 Run these from `backend`:
 
 ```powershell

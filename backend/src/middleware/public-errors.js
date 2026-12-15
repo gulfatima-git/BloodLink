@@ -35,6 +35,7 @@ const errorsByStatus = new Map([
       'Account is not active',
       'Hospital approval required',
       'Hospital access unavailable',
+      'Only the owning approved hospital can view these matches',
     ],
   ],
   [
@@ -45,6 +46,7 @@ const errorsByStatus = new Map([
       'Route not found',
       'Referenced record not found',
       'Donor profile not found',
+      'Blood request not found',
     ],
   ],
   [
@@ -53,6 +55,7 @@ const errorsByStatus = new Map([
       'CONFLICT',
       'Resource already exists',
       'An account with that email already exists',
+      'Blood request is not active for matching',
     ],
   ],
   [
@@ -62,6 +65,7 @@ const errorsByStatus = new Map([
       'Validation failed',
       'Request validation failed',
       'Database validation failed',
+      'Blood request needs a valid location for matching',
     ],
   ],
   [429, ['RATE_LIMITED', 'Too many auth requests']],
@@ -117,6 +121,14 @@ const fieldMessages = new Set([
   'Expected true or false',
   'Exceeds the configured maximum search radius',
 ]);
+const matchingReasons = new Set([
+  'expired',
+  'cancelled',
+  'fulfilled',
+  'draft',
+  'hidden',
+  'inactive',
+]);
 
 function fieldPath(path) {
   if (typeof path !== 'string' || !path || path.length > 100) return '';
@@ -127,6 +139,12 @@ export function publicError(error) {
   const status = errorsByStatus.has(error.statusCode) ? error.statusCode : 500;
   const [code, fallback, ...messages] = errorsByStatus.get(status);
   const message = messages.includes(error.message) ? error.message : fallback;
+  const reason =
+    status === 409 &&
+    message === 'Blood request is not active for matching' &&
+    matchingReasons.has(error.reason)
+      ? error.reason
+      : undefined;
   const details =
     status === 422 && Array.isArray(error.details)
       ? error.details.slice(0, 20).map((issue) => ({
@@ -136,6 +154,9 @@ export function publicError(error) {
       : [];
   return {
     status,
-    body: { success: false, error: { code, message, ...(details.length && { details }) } },
+    body: {
+      success: false,
+      error: { code, message, ...(reason && { reason }), ...(details.length && { details }) },
+    },
   };
 }

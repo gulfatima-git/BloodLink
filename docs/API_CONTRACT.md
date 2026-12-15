@@ -63,7 +63,7 @@ Match, donor response, and other shared DTOs exclude donor phone numbers, exact 
 | `POST /requests` | Approved hospital | Member 3 | Member 2 |
 | `GET /requests/:id` | Owning approved hospital or admin | Member 3 | Member 2, Member 4 |
 | `PATCH /requests/:id` | Owning approved hospital or admin | Member 3 | Member 2, Member 4 |
-| `GET /requests/:id/matches?radiusKm=` | Owning approved hospital | Member 1 | Member 2, Member 4 |
+| `GET /requests/:id/matches?radiusKm=` | Owning approved hospital or admin (read-only) | Member 1 | Member 2, Member 4 |
 | `POST /requests/:id/responses` | Donor | Member 3 | Member 2 |
 | `GET /requests/:id/responses` | Owning approved hospital | Member 3 | Member 2 |
 | `POST /requests/:id/fulfill` | Owning approved hospital | Member 3 | Member 2 |
@@ -88,7 +88,7 @@ describe how to wire the feature handlers as they are implemented.
 | `GET /requests` | Any active role. For `scope=mine`, require an approved hospital and use `req.hospital.id`. For `scope=all`, require admin. |
 | `POST /requests` | `authorize('hospital')`, then `requireApprovedHospital`. Take the hospital ID from `req.hospital.id`. |
 | `GET /requests/:id`, `PATCH /requests/:id` | `authorize('hospital', 'admin')`, then `requireOwnerOrAdmin(loadRequestHospitalId, { ownerType: 'hospital' })`. |
-| `GET /requests/:id/matches` | `authorize('hospital')`, then `requireOwnerOrAdmin(loadRequestHospitalId, { ownerType: 'hospital', allowAdmin: false })`. |
+| `GET /requests/:id/matches` | `authorize('hospital', 'admin')`, then verify hospital ownership and approval in `findMatchesForRequest`. |
 | `GET /requests/:id/responses`, `POST /requests/:id/fulfill` | `authorize('hospital')`, then `requireOwnerOrAdmin(loadRequestHospitalId, { ownerType: 'hospital', allowAdmin: false })`. |
 | `POST /requests/:id/responses` | `authorize('donor')`. Derive the donor ID from the authenticated account and enforce request visibility and eligibility in the service. |
 | `GET /notifications` | Any active role. Scope the list to `req.user.id`. |
@@ -537,7 +537,64 @@ Accepts text-free field edits: `units` (whole number from 1 to 100), `urgency`, 
 
 ### `GET /requests/:id/matches`
 
-Returns available donors who opted in to location visibility and share the exact requested blood group, ordered by ascending distance with ID as tie-breaker. Use the configured default radius when omitted, and reject values above the configured maximum. Distance is rounded to the nearest kilometer for display. Responses contain potential leads only. Query accepts `page`, `limit`, and `radiusKm`.
+Returns available donors with active accounts who opted in to location visibility and share the exact requested blood group. Sort by distance, then ID. Use the configured default radius when omitted. Distance is rounded to the nearest kilometer for display. Results are potential leads. The query accepts `page`, `limit`, and `radiusKm`.
+
+Each match contains only `donorId` (an opaque donor profile reference),
+`bloodGroup`, `city`, `availability` (boolean), and `distanceKmApprox`
+(whole kilometers). Match results omit coordinates and identifiable contact
+or consent details. The current hospital view uses city and approximate
+distance.
+
+For contact, the donor responds through `POST /requests/:id/responses`.
+An accepted response records willingness to be contacted in-app. The owning
+approved hospital reviews recipient-scoped responses via
+`GET /requests/:id/responses` and coordinates through the authorized in-app
+workflow. A match entry alone grants no contact permissions.
+
+Backend signature: `findMatchesForRequest(requestId, { radiusKm, limit, page, caller }) → Promise<{ matches, meta }>`. The controller supplies `caller` from `req.user`. HTTP clients send only the three query parameters. The HTTP response maps `matches` to `data`.
+
+`radiusKm` defaults to `DEFAULT_SEARCH_RADIUS_KM` and must be a positive
+number at most `MAX_SEARCH_RADIUS_KM`. Zero, negative and nonnumeric values
+return `422`. The aggregation sorts by exact `distanceMeters` and then donor
+ID, both ascending, before paging. Results are repeatable for unchanged
+candidate data. If eligibility or locations change between requests, offsets
+can shift.
+
+The service returns `400` for a malformed request ID, `403` for a
+non-owning or unapproved hospital, and `404` when the request does not exist.
+An existing request without a valid location returns `422`, as do invalid
+query parameters. Donor records without points are skipped by the geospatial
+query. Only visible `open` or `matched` requests with `expiresAt > now` can be
+matched. Inactive requests return `409` with `error.reason` such as
+`expired`, `cancelled`, `fulfilled`, `draft`, or `hidden`.
+
+Every successful match response includes `meta.matchType: "preliminary"`,
+`meta.compatibilityPolicy: "exact_blood_group_only"`, and `meta.disclaimer`,
+including when the results are empty. Members 2 and 4 should display the
+heading **Potential matches** and render `meta.disclaimer` visibly beside
+the results or empty state:
+
+> Potential matches only. Blood bank staff must verify compatibility, screening and eligibility.
+
+Empty results return `200` and `data: []`. The response includes a helpful
+`meta.message` and one of these reasons:
+
+- `no_matching_donors` when no donors meet the other matching requirements in the radius.
+- `no_available_donors` when at least one donor meets the other requirements but all are unavailable.
+- `page_out_of_range` when matches exist but the requested page is empty.
+
+**Candidate filter (SRS 4.2, T-08).** `$geoNear` uses the donor `2dsphere`
+location index and filters on exact blood group, availability, consent, and
+GeoJSON Point type. Schema validation enforces coordinate bounds, and donors
+without an indexed location cannot match. After the spatial search, `$lookup`
+joins each nearby candidate to `users._id`, then keeps only active donor
+accounts before counting or paging.
+
+Copying account status onto donor records could remove the join, but would
+require synchronized writes for suspensions and reactivations. The lookup
+adds work per nearby candidate and reads current account status from its
+source. BloodLink uses the lookup so profile data cannot retain stale
+account eligibility.
 
 **Request** `GET /api/v1/requests/:id/matches?radiusKm=10&page=1&limit=20`
 
@@ -553,6 +610,7 @@ Body omitted.
       "donorId": "660000000000000000000003",
       "bloodGroup": "O+",
       "city": "Karachi",
+      "availability": true,
       "distanceKmApprox": 2
     }
   ],
@@ -561,7 +619,10 @@ Body omitted.
     "limit": 20,
     "total": 1,
     "totalPages": 1,
-    "radiusKm": 10
+    "radiusKm": 10,
+    "disclaimer": "Potential matches only. Blood bank staff must verify compatibility, screening and eligibility.",
+    "matchType": "preliminary",
+    "compatibilityPolicy": "exact_blood_group_only"
   }
 }
 ```

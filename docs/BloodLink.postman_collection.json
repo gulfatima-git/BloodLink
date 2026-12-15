@@ -1096,7 +1096,7 @@
                 }
               ]
             },
-            "description": "Caller: Owning approved hospital. API owner: Member 1.\n\nReturns available donors who opted in to location visibility and share the exact requested blood group, ordered by ascending distance with ID as tie-breaker. Use the configured default radius when omitted, and reject values above the configured maximum. Distance is rounded to the nearest kilometer for display. Responses contain potential leads only. Query accepts `page`, `limit`, and `radiusKm`."
+            "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
           },
           "response": [
             {
@@ -1134,7 +1134,7 @@
                     }
                   ]
                 },
-                "description": "Caller: Owning approved hospital. API owner: Member 1.\n\nReturns available donors who opted in to location visibility and share the exact requested blood group, ordered by ascending distance with ID as tie-breaker. Use the configured default radius when omitted, and reject values above the configured maximum. Distance is rounded to the nearest kilometer for display. Responses contain potential leads only. Query accepts `page`, `limit`, and `radiusKm`."
+                "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
               },
               "status": "OK",
               "code": 200,
@@ -1145,7 +1145,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"donorId\": \"660000000000000000000003\",\n      \"bloodGroup\": \"O+\",\n      \"city\": \"Karachi\",\n      \"distanceKmApprox\": 2\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"totalPages\": 1,\n    \"radiusKm\": 10\n  }\n}"
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"donorId\": \"660000000000000000000003\",\n      \"bloodGroup\": \"O+\",\n      \"city\": \"Karachi\",\n      \"availability\": true,\n      \"distanceKmApprox\": 2\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"totalPages\": 1,\n    \"radiusKm\": 10,\n    \"disclaimer\": \"Potential matches only. Blood bank staff must verify compatibility, screening and eligibility.\",\n    \"matchType\": \"preliminary\",\n    \"compatibilityPolicy\": \"exact_blood_group_only\"\n  }\n}"
             },
             {
               "name": "422 Unprocessable Content",
@@ -1182,7 +1182,7 @@
                     }
                   ]
                 },
-                "description": "Caller: Owning approved hospital. API owner: Member 1.\n\nReturns available donors who opted in to location visibility and share the exact requested blood group, ordered by ascending distance with ID as tie-breaker. Use the configured default radius when omitted, and reject values above the configured maximum. Distance is rounded to the nearest kilometer for display. Responses contain potential leads only. Query accepts `page`, `limit`, and `radiusKm`."
+                "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
               },
               "status": "Unprocessable Content",
               "code": 422,
@@ -1194,6 +1194,194 @@
               ],
               "cookie": [],
               "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Request validation failed\",\n    \"details\": [\n      {\n        \"path\": \"radiusKm\",\n        \"message\": \"Exceeds the configured maximum search radius\"\n      }\n    ]\n  }\n}"
+            },
+            {
+              "name": "Forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/matches?radiusKm=10&page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "matches"
+                  ],
+                  "query": [
+                    {
+                      "key": "radiusKm",
+                      "value": "10"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
+              },
+              "code": 403,
+              "status": "Forbidden",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Only the owning approved hospital can view these matches\"\n  }\n}"
+            },
+            {
+              "name": "Conflict",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/matches?radiusKm=10&page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "matches"
+                  ],
+                  "query": [
+                    {
+                      "key": "radiusKm",
+                      "value": "10"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
+              },
+              "code": 409,
+              "status": "Conflict",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Blood request is not active for matching\",\n    \"reason\": \"expired\"\n  }\n}"
+            },
+            {
+              "name": "no_matching_donors",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/matches?radiusKm=10&page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "matches"
+                  ],
+                  "query": [
+                    {
+                      "key": "radiusKm",
+                      "value": "10"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": [],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 0,\n    \"totalPages\": 0,\n    \"radiusKm\": 10,\n    \"reason\": \"no_matching_donors\",\n    \"message\": \"No matching donors in this search radius.\",\n    \"disclaimer\": \"Potential matches only. Blood bank staff must verify compatibility, screening and eligibility.\",\n    \"matchType\": \"preliminary\",\n    \"compatibilityPolicy\": \"exact_blood_group_only\"\n  }\n}"
+            },
+            {
+              "name": "no_available_donors",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/matches?radiusKm=10&page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "matches"
+                  ],
+                  "query": [
+                    {
+                      "key": "radiusKm",
+                      "value": "10"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": [],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 0,\n    \"totalPages\": 0,\n    \"radiusKm\": 10,\n    \"reason\": \"no_available_donors\",\n    \"message\": \"Nearby matching donors are currently unavailable.\",\n    \"disclaimer\": \"Potential matches only. Blood bank staff must verify compatibility, screening and eligibility.\",\n    \"matchType\": \"preliminary\",\n    \"compatibilityPolicy\": \"exact_blood_group_only\"\n  }\n}"
             }
           ]
         },

@@ -1,4 +1,4 @@
-import { approximateLocation } from './geo.js';
+import { approximateLocation, metersToKm } from './geo.js';
 
 function donorFields(donor) {
   return {
@@ -25,12 +25,16 @@ export function toAdminDonorDTO(donor) {
   return donorFields(donor);
 }
 
-export function toPublicDonorSummary(donor) {
+export function toPublicDonorSummary(donor, { includeLocation = true } = {}) {
   return {
     donorId: String(donor._id),
     bloodGroup: donor.bloodGroup,
     city: donor.city,
-    ...(donor.locationVisible && donor.location
+    ...(typeof donor.availability === 'boolean' ? { availability: donor.availability } : {}),
+    ...(Number.isFinite(donor.distanceMeters) && donor.distanceMeters >= 0
+      ? { distanceKmApprox: Math.round(metersToKm(donor.distanceMeters)) }
+      : {}),
+    ...(includeLocation && donor.locationVisible && donor.location
       ? { approximateLocation: approximateLocation(donor.location) }
       : {}),
   };

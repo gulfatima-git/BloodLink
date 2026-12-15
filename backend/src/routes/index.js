@@ -8,11 +8,13 @@ import { validate } from '../middleware/validate.js';
 import { sendSuccess } from '../utils/response.js';
 import { authRouter } from './auth.js';
 import { adminDonorRouter, donorRouter } from './donors.js';
+import { matchesRouter } from './matches.js';
 
 export const apiRouter = Router();
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/donors', donorRouter);
 apiRouter.use('/admin/donors', adminDonorRouter);
+apiRouter.use('/requests', matchesRouter);
 
 apiRouter.get('/health', getHealth);
 apiRouter.get('/health/ready', requireDatabase, getHealth);

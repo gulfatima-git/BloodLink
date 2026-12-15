@@ -152,7 +152,12 @@ test('rounds stored location and timestamps actual consent changes only', async 
 
 test('public summary omits phone and shows only an opted-in approximate point', () => {
   const hidden = toPublicDonorSummary(profile);
-  expect(hidden).toEqual({ donorId: profileId, bloodGroup: 'O+', city: 'Karachi' });
+  expect(hidden).toEqual({
+    donorId: profileId,
+    bloodGroup: 'O+',
+    city: 'Karachi',
+    availability: false,
+  });
   profile.locationVisible = true;
   expect(toPublicDonorSummary(profile)).toEqual({
     ...hidden,

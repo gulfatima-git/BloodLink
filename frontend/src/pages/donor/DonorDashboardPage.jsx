@@ -25,7 +25,7 @@ export function DonorDashboardPage() {
   const loader = useCallback(async () => {
     const [profile, requests, responses, donations, notifications] = await Promise.all([
       donorService.getMyProfile(),
-      requestService.listRequests({ status: 'active', limit: 5 }),
+      requestService.listRequests({ scope: 'open', limit: 5 }),
       responseService.listMyResponses({ limit: 1 }),
       donationService.listMyDonations({ limit: 1 }),
       notificationService.listNotifications({ limit: 4 }),

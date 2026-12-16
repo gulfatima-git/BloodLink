@@ -8,7 +8,11 @@ export function listMyDonations(params) {
   return unwrap(api.get('/donations/me', { params }))
 }
 
-export function fulfillRequest(requestId, payload) {
+export async function fulfillRequest(requestId, payload) {
   if (useMockData()) return mock.fulfillRequest(requestId, payload)
-  return unwrap(api.post(`/requests/${requestId}/fulfill`, payload))
+  const body = payload.confirmations
+    ? { confirmations: payload.confirmations }
+    : { confirmations: [{ responseId: payload.responseId, units: payload.units }] }
+  const result = await unwrap(api.post(`/requests/${requestId}/fulfill`, body))
+  return { ...result, data: result.data?.request || result.data }
 }

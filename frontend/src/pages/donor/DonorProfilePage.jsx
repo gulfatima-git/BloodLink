@@ -73,7 +73,7 @@ export function DonorProfilePage() {
         availability: form.availability,
         locationVisible: form.locationVisible,
       })
-      setUser(result.data)
+      if (result.data?.role) setUser(result.data)
       setForm((current) => ({ ...current, consentUpdatedAt: result.data.donor.consentUpdatedAt }))
       toast.success('Profile saved')
     } catch (saveError) {

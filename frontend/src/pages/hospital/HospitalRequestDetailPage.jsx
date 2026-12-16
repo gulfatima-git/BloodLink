@@ -89,7 +89,7 @@ export function HospitalRequestDetailPage() {
   async function fulfill() {
     setPending('fulfill')
     try {
-      await donationService.fulfillRequest(requestId, { responseId: selectedResponse, note: fulfillNote })
+      await donationService.fulfillRequest(requestId, { responseId: selectedResponse, units: request.units })
       toast.success('Fulfillment recorded after your confirmation')
       setFulfillOpen(false)
       await requestState.reload()

@@ -20,11 +20,11 @@ export function HospitalDashboardPage() {
   const loader = useCallback(async () => {
     const counts = await Promise.all(
       COUNT_STATUSES.map(async (status) => {
-        const result = await requestService.listRequests({ status, limit: 1 })
+        const result = await requestService.listRequests({ scope: 'mine', status, limit: 1 })
         return [status, result.meta?.total || 0]
       }),
     )
-    const recent = await requestService.listRequests({ limit: 5 })
+    const recent = await requestService.listRequests({ scope: 'mine', limit: 5 })
     const countMap = Object.fromEntries(counts)
     return {
       data: {

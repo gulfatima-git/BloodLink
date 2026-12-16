@@ -2,9 +2,17 @@ import * as mock from '@/mocks/responseMock'
 import { api, unwrap } from '@/services/api'
 import { useMockData } from '@/utils/env'
 
-export function listResponses(requestId) {
+function presentResponse(item) {
+  return {
+    ...item,
+    displayName: item.displayName || item.donorId,
+  }
+}
+
+export async function listResponses(requestId) {
   if (useMockData()) return mock.listResponses(requestId)
-  return unwrap(api.get(`/requests/${requestId}/responses`))
+  const result = await unwrap(api.get(`/requests/${requestId}/responses`))
+  return { ...result, data: (result.data || []).map(presentResponse) }
 }
 
 /** GET /responses/me is provisional. The SRS lists responses only under a request id. */

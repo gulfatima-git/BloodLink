@@ -193,6 +193,38 @@ Accepts email and password. Active users and pending hospital staff receive an a
 }
 ```
 
+### `GET /auth/me`
+
+Requires a valid bearer token. Returns the current user directly in `data` with
+`id`, `email`, `fullName`, `role`, `accountStatus`, `phone`, and `createdAt`.
+Donors also receive their own `donor` profile with approximate location.
+Hospital staff receive a nested `hospital` profile with `approvalStatus`.
+An absent linked profile is returned as null.
+
+### `POST /auth/logout`
+
+Requires a valid bearer token and returns
+`{ "success": true, "data": { "loggedOut": true } }`.
+The frontend clears its session. The stateless bearer token expires on its
+original schedule.
+
+### `GET /hospitals/me` and `PATCH /hospitals/me`
+
+Hospital staff can read and edit their linked facility, including while
+approval is pending. Both routes return the same user shape as `GET /auth/me`
+with a nested hospital profile. A missing linked hospital returns 404.
+Wrong-role and suspended callers receive 403.
+
+PATCH accepts any non-empty subset of `fullName`, `hospitalName`, `phone`,
+`address`, `city`, `area`, `location`, and `licenseNumber`. The `location` is a
+GeoJSON Point in longitude-latitude order. `fullName` updates the staff user's
+display name. `phone` is the facility phone. Approval state and staff
+membership are read-only through these routes. Invalid or unsupported input
+returns 422.
+
+For an existing MongoDB database, apply the updated collection validators
+with `npm run validators:apply` from `backend` before testing profile edits.
+
 ### `GET /donors/me`
 
 Reads the donor profile linked to `sub`. The approximate point is visible in the caller's own profile, even when sharing is off.

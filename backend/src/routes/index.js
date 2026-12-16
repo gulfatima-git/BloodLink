@@ -9,11 +9,13 @@ import { sendSuccess } from '../utils/response.js';
 import { analyticsRouter } from './analytics.js';
 import { authRouter } from './auth.js';
 import { adminDonorRouter, donorRouter } from './donors.js';
+import { hospitalRouter } from './hospitals.js';
 import { matchesRouter } from './matches.js';
 
 export const apiRouter = Router();
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/donors', donorRouter);
+apiRouter.use('/hospitals', hospitalRouter);
 apiRouter.use('/admin/donors', adminDonorRouter);
 apiRouter.use('/admin', analyticsRouter);
 apiRouter.use('/requests', matchesRouter);

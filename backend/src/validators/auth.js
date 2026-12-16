@@ -21,7 +21,7 @@ const strongPassword = password
   .regex(/[0-9]/, 'Include a number')
   .regex(/[^A-Za-z0-9\s]/, 'Include a symbol');
 const city = z.string().trim().min(1).max(120);
-const location = z.strictObject({
+export const profileLocationSchema = z.strictObject({
   type: z.literal('Point'),
   coordinates: z
     .tuple([z.number(), z.number()])
@@ -39,7 +39,7 @@ export const registerSchema = z.discriminatedUnion('role', [
     donorProfile: z.strictObject({
       bloodGroup: z.enum(BLOOD_GROUPS),
       city,
-      location: location.optional(),
+      location: profileLocationSchema.optional(),
       phone: z.string().trim().max(32).regex(PHONE_PATTERN, 'Invalid phone number').optional(),
     }),
   }),
@@ -47,7 +47,11 @@ export const registerSchema = z.discriminatedUnion('role', [
     email,
     password: strongPassword,
     role: z.literal('hospital'),
-    hospitalProfile: z.strictObject({ name: z.string().trim().min(1).max(150), city, location }),
+    hospitalProfile: z.strictObject({
+      name: z.string().trim().min(1).max(150),
+      city,
+      location: profileLocationSchema,
+    }),
   }),
 ]);
 

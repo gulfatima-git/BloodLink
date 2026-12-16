@@ -6,6 +6,7 @@ import { asyncHandler } from '../middleware/async-handler.js';
 import { requireDatabase } from '../middleware/require-database.js';
 import { validate } from '../middleware/validate.js';
 import { sendSuccess } from '../utils/response.js';
+import { adminHospitalRouter } from './adminHospitals.js';
 import { analyticsRouter } from './analytics.js';
 import { authRouter } from './auth.js';
 import { adminDonorRouter, donorRouter } from './donors.js';
@@ -17,6 +18,7 @@ apiRouter.use('/auth', authRouter);
 apiRouter.use('/donors', donorRouter);
 apiRouter.use('/hospitals', hospitalRouter);
 apiRouter.use('/admin/donors', adminDonorRouter);
+apiRouter.use('/admin/hospitals', adminHospitalRouter);
 apiRouter.use('/admin', analyticsRouter);
 apiRouter.use('/requests', matchesRouter);
 

@@ -56,6 +56,8 @@ Match, donor response, and other shared DTOs exclude donor phone numbers, exact 
 |---|---|---|---|
 | `POST /auth/register` | Public | Member 1 | Member 2 |
 | `POST /auth/login` | Public | Member 1 | Member 2, Member 4 |
+| `GET /auth/me`, `POST /auth/logout` | Authenticated account, including pending hospital staff | Member 1 | Member 2, Member 4 |
+| `GET /hospitals/me`, `PATCH /hospitals/me` | Linked hospital staff, including pending staff | Member 1 | Member 2 |
 | `GET /donors/me` | Donor | Member 1 | Member 2 |
 | `PATCH /donors/me` | Donor | Member 1 | Member 2 |
 | `GET /admin/donors/:id` | Admin | Member 1 | Member 4 |
@@ -71,6 +73,25 @@ Match, donor response, and other shared DTOs exclude donor phone numbers, exact 
 | `PATCH /notifications/:id/read` | Any active role, recipient only | Member 3 | Member 2, Member 4 |
 | `GET /admin/analytics` | Admin | Member 1 | Member 4 |
 | `PATCH /admin/hospitals/:id/approve` | Admin | Member 1 | Member 4 |
+
+## Integration status and handoff
+
+| Owner | Ready for integration | Remaining integration work |
+|---|---|---|
+| Member 1 | Registration, login, session restore and sign-out, donor and hospital profiles, donor detail for admin, request matching, admin analytics, hospital approval | Apply the updated audit validator before sending an approval note. |
+| Member 3 | Fulfillment transaction service and handoff | Mount the request lifecycle, response, fulfillment, and notification HTTP routes from the table above. Request creation must use the approved hospital guard and require both active staff and approved facility status. |
+| Member 2 | Wire existing auth and profile endpoints. Refresh `GET /auth/me` after hospital approval to load the new account and facility state. | Test the request, response, and donation workflows when Member 3 routes land. |
+| Member 4 | Wire admin analytics and approval. The approval action accepts an empty body. | Connect the hospital picker or management list once its endpoint and paging contract are agreed. A known hospital ID can be used to test approval now. |
+
+Member 2's donor request detail requires donor access to `GET /requests/:id`.
+The current contract grants access to the owning approved hospital and admins.
+Member 3 and Member 2 need to agree on donor visibility and a safe response
+shape before enabling the donor view. The donor history calls
+`GET /responses/me` and `GET /donations/me` also need Member 3 contracts
+for pagination and owner-scoped DTOs. Treat these as pending contracts.
+The hospital profile's optional `area` is a neighbourhood label. If a request
+needs its own area, agree on the request payload and store it on the request
+so later hospital profile edits cannot change historical request locations.
 
 ## Route guard wiring
 
@@ -998,7 +1019,18 @@ Body omitted.
 
 ### `PATCH /admin/hospitals/:id/approve`
 
-Approves the hospital and activates its linked pending staff accounts. An already approved hospital returns `200`. A suspended or rejected hospital returns `409`. An optional `note` is audit-only and limited to 250 characters.
+Active admin only. Approves a pending hospital, activates its linked pending
+hospital staff accounts, and records a `hospital.approved` audit event in one
+transaction. The body may be omitted or contain a `note` of up to 250
+characters. Notes are stored only in the audit event. Use synthetic workflow
+notes and apply the updated audit validator with `npm run validators:apply`
+before sending a note on an existing database.
+
+A repeated request for an approved hospital returns `200` with its original
+approval time, or `approvedAt: null` for a pre-approved fixture without an
+audit event. Repeating approval creates no additional audit event. Rejected
+or suspended hospitals return `409`. Invalid IDs return `400`, unknown IDs
+return `404`, and invalid bodies return `422`.
 
 **Request** `PATCH /api/v1/admin/hospitals/:id/approve`
 
@@ -1039,3 +1071,5 @@ Approves the hospital and activates its linked pending staff accounts. An alread
 ### Fulfillment change log
 
 - Member 3 handoff. Confirmations identify donor profiles using `donorId`. Units are positive integers and a partial total can fulfill. Active staff of the owning approved hospital are the only writers. Optional note is capped at 250 characters. The 200 DTO uses a compact request, recorded donations and an `alreadyFulfilled` replay flag, replacing the standalone `unitsFulfilled` and `fulfilledAt` fields. Replay returns the existing outcome for any syntactically valid confirmations. Open requests record both transitions. Accepted responses stay accepted, Donations represent confirmations, and confirmed donors each get one transactional notification. Audit snapshots contain status only. Expiry is checked during the transaction, and the expiry status is left to the expiry workflow. A donation collision without a committed fulfilled outcome returns `409`.
+
+- Hospital approval and integration handoff. Added current route readiness, pending donor access and history contracts, and the approval audit and retry behavior.

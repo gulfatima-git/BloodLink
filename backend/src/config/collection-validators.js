@@ -197,6 +197,7 @@ export const collectionSchemas = {
       entityId: objectId,
       before: snapshot,
       after: snapshot,
+      note: optionalText(250),
       timestamp: date,
     },
     ['action', 'entityType', 'entityId', 'timestamp'],

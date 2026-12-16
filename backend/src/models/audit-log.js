@@ -50,6 +50,8 @@ const auditLogSchema = new Schema(
     before: { type: Schema.Types.Mixed, validate: snapshotValidation },
     /** Bounded workflow snapshot after the event. Omit for removal. */
     after: { type: Schema.Types.Mixed, validate: snapshotValidation },
+    /** Optional internal reason, limited to synthetic workflow details. */
+    note: { type: String, trim: true, maxlength: 250 },
     /** Audit event time, stored as a UTC instant. */
     timestamp: { type: Date, default: Date.now, required: true },
   },

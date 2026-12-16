@@ -729,7 +729,7 @@ Body omitted.
 
 ### `POST /requests/:id/fulfill`
 
-Atomically marks an unexpired `open` or `matched` request fulfilled using accepted responses belonging to that request. `confirmations` must contain distinct response IDs and whole-number `units` from 1 to 100 that sum to the requested units. An identical retry returns the recorded outcome with `200`. A different confirmation on an already fulfilled request returns `409`.
+Only active staff of the owning approved hospital may fulfill. Confirmations use distinct donor profile IDs with accepted responses for the request. Each confirmation has 1–100 whole units and the total cannot exceed the requested units. Partial confirmation may fulfill the request. A syntactically valid replay returns the originally recorded outcome with `200` and `alreadyFulfilled: true`. An optional `note` of up to 250 characters is recorded in internal status history.
 
 **Request** `POST /api/v1/requests/:id/fulfill`
 
@@ -737,7 +737,7 @@ Atomically marks an unexpired `open` or `matched` request fulfilled using accept
 {
   "confirmations": [
     {
-      "responseId": "660000000000000000000005",
+      "donorId": "660000000000000000000005",
       "units": 2
     }
   ]
@@ -752,29 +752,25 @@ Atomically marks an unexpired `open` or `matched` request fulfilled using accept
   "data": {
     "request": {
       "id": "660000000000000000000004",
-      "hospitalId": "660000000000000000000002",
-      "hospitalName": "Synthetic Demo Hospital",
-      "bloodGroup": "O+",
-      "units": 2,
-      "urgency": "urgent",
-      "city": "Karachi",
-      "location": {
-        "type": "Point",
-        "coordinates": [
-          67.064,
-          24.903
-        ]
-      },
       "status": "fulfilled",
-      "expiresAt": "2030-01-16T10:00:00.000Z",
-      "createdAt": "2030-01-15T10:00:00.000Z",
-      "updatedAt": "2030-01-15T10:00:00.000Z"
+      "units": 2
     },
-    "unitsFulfilled": 2,
-    "fulfilledAt": "2030-01-15T10:00:00.000Z"
+    "donations": [
+      {
+        "id": "660000000000000000000006",
+        "requestId": "660000000000000000000004",
+        "donorId": "660000000000000000000005",
+        "units": 2,
+        "confirmedAt": "2030-01-15T10:00:00.000Z",
+        "recordedBy": "660000000000000000000001"
+      }
+    ],
+    "alreadyFulfilled": false
   }
 }
 ```
+
+The route maps the internal request to `id`, `status`, and `units` and selects the donation fields in the example.
 
 **Error · 409**
 
@@ -876,7 +872,11 @@ Body omitted.
 
 ### `GET /admin/analytics`
 
-Returns aggregate counts. `from` is inclusive and `to` exclusive in UTC, with a maximum range of 366 days. When omitted, `to` defaults to now and `from` to 30 days before `to` or now. The cohort is requests created in that range, with outcomes as of report generation. `responseRate` is the share of cohort requests with at least one donor response. `fulfillmentRate` is fulfilled requests divided by cohort requests. Rates range from 0 to 1 and are null for an empty cohort. `avgFirstResponseMinutes` is null when none responded. This is one bounded report object. Monthly series are limited by the date range, and `byCity` returns up to 20 cities by descending total with name as tie-breaker.
+Admin only. Accepts optional `from` and `to` UTC ISO 8601 timestamps (with `Z`) and an exact collection-site `city` of 1–120 characters after trimming. The start is inclusive and the end exclusive. The range must be positive and at most 366 days. By default, `to` is now and `from` is 30 days before `to`. Unknown, repeated, or invalid parameters return `422`. Missing or invalid credentials return `401`; authenticated donors and hospitals receive `403`.
+
+The report excludes hidden requests. `summary.totals.requests` and the `by*` breakdowns include drafts. Outcome metrics and `fulfillmentByBloodGroup` use published requests only. See [ANALYTICS_DEFINITIONS.md](ANALYTICS_DEFINITIONS.md) for denominators and timing. All rates use a 0–1 scale. Undefined averages and rates are `null`; counts are numbers and absent breakdowns are empty arrays. `city` is `null` when omitted.
+
+`byCity` returns at most 20 cities, sorted by descending count and then city name. Blood group, urgency, and status breakdowns are bounded by their schema enums. `monthlyTrend` returns at most 14 UTC month buckets, in chronological order. It fills gaps with zeros when the report contains requests and is `[]` when none match.
 
 **Request** `GET /api/v1/admin/analytics?from=2030-01-01T00%3A00%3A00.000Z&to=2030-02-01T00%3A00%3A00.000Z`
 
@@ -890,16 +890,29 @@ Body omitted.
   "data": {
     "from": "2030-01-01T00:00:00.000Z",
     "to": "2030-02-01T00:00:00.000Z",
-    "totals": {
-      "requests": 2,
-      "fulfilled": 1,
-      "requestsWithResponse": 1
-    },
-    "metrics": {
+    "city": null,
+    "summary": {
+      "totals": {
+        "requests": 2,
+        "fulfilled": 1,
+        "requestsWithAcceptedResponse": 1,
+        "published": 2,
+        "responses": 1,
+        "requestsWithTimedResponse": 1
+      },
       "responseRate": 0.5,
       "fulfillmentRate": 0.5,
+      "avgResponsesPerRequest": 0.5,
       "avgFirstResponseMinutes": 16
     },
+    "fulfillmentByBloodGroup": [
+      {
+        "bloodGroup": "O+",
+        "published": 2,
+        "fulfilled": 1,
+        "fulfillmentRate": 0.5
+      }
+    ],
     "byBloodGroup": [
       {
         "bloodGroup": "O+",
@@ -928,7 +941,7 @@ Body omitted.
         "count": 1
       }
     ],
-    "monthly": [
+    "monthlyTrend": [
       {
         "month": "2030-01",
         "requests": 2,
@@ -990,3 +1003,7 @@ Approves the hospital and activates its linked pending staff accounts. An alread
 ```
 | 2026-12-14 | 0.1.0 | Documented the Step 9 validation limit of 100 units. |
 | 2026-12-14 | 0.1.0 | Documented the rejected hospital state for Step 12 fixtures and approval outcomes. |
+
+### Fulfillment change log
+
+- Member 3 handoff. Confirmations identify donor profiles using `donorId`. Units are positive integers and a partial total can fulfill. Active staff of the owning approved hospital are the only writers. Optional note is capped at 250 characters. The 200 DTO uses a compact request, recorded donations and an `alreadyFulfilled` replay flag, replacing the standalone `unitsFulfilled` and `fulfilledAt` fields. Replay returns the existing outcome for any syntactically valid confirmations. Open requests record both transitions. Accepted responses stay accepted, Donations represent confirmations, and confirmed donors each get one transactional notification. Audit snapshots contain status only. Expiry is checked during the transaction, and the expiry status is left to the expiry workflow. A donation collision without a committed fulfilled outcome returns `409`.

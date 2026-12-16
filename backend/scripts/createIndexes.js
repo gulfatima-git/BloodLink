@@ -15,8 +15,14 @@ export async function createIndexes(onApplied = () => {}) {
 
 if (import.meta.main) {
   try {
-    const connection = await connectDatabase({ autoIndex: false });
-    console.log(`Creating or confirming indexes in ${connection.db.databaseName}`);
+    let db;
+    if (process.argv.includes('--bench')) {
+      const { connectBench } = await import('./performance/scaleData.js');
+      db = await connectBench();
+    } else {
+      db = (await connectDatabase({ autoIndex: false })).db;
+    }
+    console.log(`Creating or confirming indexes in ${db.databaseName}`);
     await createIndexes((name, count) => console.log(`Indexes ready: ${name} (${count} declared)`));
   } catch (error) {
     console.error(error.message);

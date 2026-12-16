@@ -13,6 +13,8 @@
     "lint": "eslint .",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
     "validators:apply": "node scripts/applyValidators.js",
+    "perf:scale": "node scripts/performance/scaleData.js",
+    "perf:explain": "node scripts/performance/explainBenchmark.js",
     "indexes:create": "node scripts/createIndexes.js",
     "seed": "node scripts/seed.js",
     "seed:reset": "node scripts/seed.js --reset"

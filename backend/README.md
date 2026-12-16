@@ -258,8 +258,8 @@ python scripts/generate_data.py
 
 The generator writes eight collection files plus `fixtures.json` and
 `duplicateEmailAttempt.json` in `scripts/data/`. The latter two are test
-metadata and must stay out of the database. Expect 800 donors in six Pakistani
-cities, 30 hospitals, 300 requests, and 150 donations. Faker supplies names.
+metadata and must stay out of the database. Expect 1,000 donors in 14 Pakistani
+cities, 50 hospitals, 500 requests, and 250 donations. Faker supplies names.
 Emails use `example.test`, phone values use a synthetic `+92 000-` pattern,
 and donor coordinates are rounded to two decimals.
 
@@ -280,3 +280,93 @@ must hash it with bcrypt, store the result as `passwordHash`, and omit
 to BSON types and preserve the historical request states. The generator writes
 JSON only. The rejected hospital state is now distinct from suspension, so
 reapply the collection validators before importing these fixtures into Atlas.
+
+## Step 26 analytics verification
+
+In Compass, connect to the seeded development database, open the embedded MongoDB
+shell, and paste the entire contents of `scripts/verifyAnalytics.mongosh`.
+The shell prints all six read-only results together. Use the same filters
+when calling the service. The script selects `bloodlink_dev`; edit the database
+name in the script if your seeded database has a different name.
+
+The service accepts `{ from, to, city }`, with native Date values for the
+inclusive UTC start and exclusive UTC end, and an exact collection-site city.
+Hidden requests are excluded. Blood group, city, urgency and status counts are
+sorted by descending count and then by their group key. Cities are capped at 20.
+Top hospitals are capped at 10 and use hospital ID to break ties. The monthly
+trend returns 12 UTC calendar buckets through the current partial month,
+including zeroes, and uses the date filters to narrow that window. Pass the same
+reference time as the second argument to `monthlyRequestTrend` when comparing
+historical output. Other reports cover the supplied date range, or all visible
+history when no range is supplied.
+
+For T-09, compare each block to the corresponding service result. When the
+admin API is wired, use the same explicit date bounds and compare the fields
+the endpoint exposes. The endpoint's contracted monthly series is scoped to its
+selected date range, so compare it to the corresponding months from the rolling
+service output. For seeded data outside the current rolling year, set the
+reference time after a seeded request month to see nonzero trend buckets.
+
+Existing request indexes do not have a usable leading key for a cross-hospital,
+all-status date or city filter. Grouping and sorting the computed counts are
+aggregation work. The hospital lookup can use the default `hospitals._id`
+index. Check the Atlas query plan with
+`db.bloodRequests.explain("executionStats").aggregate(pipeline)` in the selected
+database when measuring performance.
+
+## FR-15 / T-10 index performance evidence
+
+From `backend` in PowerShell, set a fresh database name on your development
+MongoDB cluster. The configured MongoDB user needs read/write and index
+management privileges on that benchmark database. The scripts refuse the app
+database, `bloodlink_dev`, and any existing unmarked database. Run only one
+benchmark process per database at a time. The benchmark replaces its synthetic
+fixtures between runs.
+
+~~~powershell
+$env:BENCH_DB_NAME = 'bloodlink_bench'
+npm.cmd run perf:explain
+~~~
+
+This runs the normal fixture size and then the default scaled size. To change
+the scaled counts, pass flags after `--`. To only load a scaled dataset and
+restore its schema indexes, use `perf:scale` with the same flags.
+
+~~~powershell
+npm.cmd run perf:explain -- --donors 20000 --bloodRequests 5000 --donorResponses 20000 --notifications 20000
+npm.cmd run perf:scale
+~~~
+
+The output path is printed at the end. Save the generated `summary.md` and
+`results.json` for the report. Each dataset folder has eight raw explains per
+query and variant, including the untimed warm-up. The median comes from the
+other seven server execution times. A zero-ms indexed median does not support
+a speedup ratio. The indexed find runs use explicit hints to compare against
+the selected target. Other indexes remain in place in the baseline, so it can
+use an alternative index. Geo checks report cursor statistics, not endpoint
+latency. The unindexed spatial candidate scan and full indexed aggregation
+have different output and work, so no geo speedup is calculated. Scaled
+responses and notifications are synthetic workload records, not clinical
+workflow fixtures.
+
+**Screenshots.** Capture the summary table with both sizes and the Geo
+comparison note. In Compass's embedded shell, paste the generated
+`scaled/compass-input.js`, then paste the block in
+`scripts/performance/explainBenchmark.mongosh`. The scaled data remains loaded
+after the Node benchmark. The shell prints one explain per variant for
+screenshots. Capture the before/after winning plans and
+`totalDocsExamined`, `totalKeysExamined`, and `nReturned`. Capture
+`GEO_NEAR_2DSPHERE` for indexed matching, `COLLSCAN` for the spatial
+baseline, and `active_requests_createdAt_id` for the active listing.
+
+Indexes are restored in `finally` after each comparison. A hard process kill
+or lost connection can prevent cleanup. Rerun the benchmark or use the
+following explicit benchmark-only repair command, which uses the same index
+declarations and checks the database before connecting.
+
+~~~powershell
+npm.cmd run indexes:create -- --bench
+~~~
+
+Generated artifacts are ignored. To commit a chosen summary, explicitly stage
+that one file with `git add -f -- scripts/performance/results/<timestamp>/summary.md`.

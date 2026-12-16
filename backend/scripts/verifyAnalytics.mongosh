@@ -1,0 +1,71 @@
+{
+  // Paste this entire block into the Compass embedded MongoDB shell.
+  const analyticsDb = db.getSiblingDB('bloodlink_dev');
+  const filters = {
+    // from: ISODate('2026-01-01T00:00:00.000Z'),
+    // to: ISODate('2027-01-01T00:00:00.000Z'),
+    // city: 'Karachi',
+  };
+  const now = new Date(); // Set a fixed ISODate here when comparing a captured report.
+  const match = ({ from, to, city }) => ({
+    $match: {
+      hidden: { $ne: true },
+      ...(city !== undefined && { city }),
+      ...((from !== undefined || to !== undefined) && {
+        createdAt: {
+          ...(from !== undefined && { $gte: from }),
+          ...(to !== undefined && { $lt: to }),
+        },
+      }),
+    },
+  });
+  const countBy = (field, limit) => [
+    match(filters),
+    { $group: { _id: '$' + field, count: { $sum: 1 } } },
+    { $sort: { count: -1, _id: 1 } },
+    ...(limit ? [{ $limit: limit }] : []),
+    { $project: { _id: 0, [field]: '$_id', count: 1 } },
+  ];
+  const months = Array.from({ length: 12 }, (_, i) =>
+    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11 + i)),
+  );
+  const from = filters.from > months[0] ? filters.from : months[0];
+  const to = filters.to < now ? filters.to : now;
+  const pipelines = {
+    byBloodGroup: countBy('bloodGroup'),
+    byCity: countBy('city', 20),
+    byUrgency: countBy('urgency'),
+    byStatus: countBy('status'),
+    monthly: [
+      match({ ...filters, from, to }),
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m', date: '$createdAt', timezone: 'UTC' } },
+          requests: { $sum: 1 },
+          fulfilled: { $sum: { $cond: [{ $eq: ['$status', 'fulfilled'] }, 1, 0] } },
+        },
+      },
+      { $sort: { _id: 1 } },
+      { $project: { _id: 0, month: '$_id', requests: 1, fulfilled: 1 } },
+    ],
+    topHospitals: [
+      match(filters),
+      { $group: { _id: '$hospitalId', count: { $sum: 1 } } },
+      { $lookup: { from: 'hospitals', localField: '_id', foreignField: '_id', as: 'hospital' } },
+      { $unwind: '$hospital' },
+      { $sort: { count: -1, _id: 1 } },
+      { $limit: 10 },
+      { $project: { _id: 0, hospitalId: { $toString: '$_id' }, name: '$hospital.name', count: 1 } },
+    ],
+  };
+  const report = {};
+  for (const [name, pipeline] of Object.entries(pipelines)) {
+    report[name] = await analyticsDb.bloodRequests.aggregate(pipeline).toArray();
+  }
+  const byMonth = new Map(report.monthly.map((row) => [row.month, row]));
+  report.monthly = months.map((date) => {
+    const key = date.toISOString().slice(0, 7);
+    return byMonth.get(key) ?? { month: key, requests: 0, fulfilled: 0 };
+  });
+  printjson(report);
+}

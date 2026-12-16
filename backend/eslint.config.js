@@ -1,5 +1,5 @@
 export default [
-  { ignores: ['coverage/**'] },
+  { ignores: ['coverage/**', 'scripts/performance/results/**'] },
   {
     files: ['**/*.js'],
     languageOptions: {

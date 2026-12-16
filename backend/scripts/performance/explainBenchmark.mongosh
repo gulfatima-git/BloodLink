@@ -1,0 +1,52 @@
+{
+  // Paste the generated scaled/compass-input.js first. Then paste this block.
+  // Use only a marked benchmark DB. The script temporarily drops one index at a time.
+  // Look for COLLSCAN, IXSCAN, GEO_NEAR_2DSPHERE and totalDocsExamined.
+  // Geo without an index measures spatial candidates, not the full $geoNear endpoint.
+  const name = benchInput.database;
+  if (['bloodlink_dev', 'admin', 'local', 'config'].includes(name.toLowerCase())) {
+    throw new Error('This is not a benchmark database');
+  }
+  const bench = db.getSiblingDB(name);
+  const marker = await bench.getCollection('_bloodlinkPerformance').findOne({
+    _id: 'benchmark-v1', database: name,
+  });
+  if (!marker) throw new Error('No benchmark marker');
+  for (const query of benchInput.cases) {
+    const coll = bench.getCollection(query.collection);
+    const indexes = await coll.getIndexes();
+    const target = indexes.find((index) => JSON.stringify(index.key) === JSON.stringify(query.key));
+    if (!target || target.name === '_id_') throw new Error('Missing target for ' + query.name);
+    const { name: indexName, partialFilterExpression } = target;
+    print('Temporarily dropping ' + name + '.' + query.collection + ' index ' + indexName);
+    let before;
+    try {
+      await coll.dropIndex(indexName);
+      let cursor = coll.find(query.filter);
+      if (query.sort) cursor = cursor.sort(query.sort);
+      if (query.limit) cursor = cursor.limit(query.limit);
+      if (query.pipeline) cursor = cursor.hint({ $natural: 1 });
+      before = await cursor.explain('executionStats');
+    } finally {
+      await coll.createIndex(query.key, {
+        name: indexName,
+        ...(partialFilterExpression && { partialFilterExpression }),
+      });
+    }
+    let after;
+    if (query.pipeline) {
+      after = await coll.explain('executionStats').aggregate(query.pipeline);
+    } else {
+      let cursor = coll.find(query.filter).hint(indexName);
+      if (query.sort) cursor = cursor.sort(query.sort);
+      if (query.limit) cursor = cursor.limit(query.limit);
+      after = await cursor.explain('executionStats');
+    }
+    const focus = (report) => {
+      const cursor = report.stages?.map((stage) => stage.$cursor ?? stage.$geoNearCursor).find(Boolean) ?? report;
+      const { executionTimeMillis, totalDocsExamined, totalKeysExamined, nReturned } = cursor.executionStats;
+      return { winningPlan: cursor.queryPlanner.winningPlan, executionTimeMillis, totalDocsExamined, totalKeysExamined, nReturned };
+    };
+    printjson({ query: query.name, without: focus(before), withIndex: focus(after) });
+  }
+}

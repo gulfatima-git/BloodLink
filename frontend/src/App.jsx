@@ -17,7 +17,12 @@ import { HospitalRequestsPage } from '@/pages/hospital/HospitalRequestsPage'
 import { HospitalRequestFormPage } from '@/pages/hospital/HospitalRequestFormPage'
 import { HospitalRequestDetailPage } from '@/pages/hospital/HospitalRequestDetailPage'
 import { NotificationsPage } from '@/pages/NotificationsPage'
-import { AdminPlaceholderPage } from '@/pages/admin/AdminPlaceholderPage'
+import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage'
+import { AdminHospitalsPage } from '@/pages/admin/AdminHospitalsPage'
+import { AdminUsersPage } from '@/pages/admin/AdminUsersPage'
+import { AdminRequestsPage } from '@/pages/admin/AdminRequestsPage'
+import { AdminAuditPage } from '@/pages/admin/AdminAuditPage'
+import { AdminMapPage } from '@/pages/admin/AdminMapPage'
 import { UnauthorizedPage } from '@/pages/UnauthorizedPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { ROLES } from '@/constants/roles'
@@ -55,7 +60,12 @@ export default function App() {
       </Route>
       <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>
         <Route element={<AppShell />}>
-          <Route path="/admin/dashboard" element={<AdminPlaceholderPage />} />
+          <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+          <Route path="/admin/hospitals" element={<AdminHospitalsPage />} />
+          <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/requests" element={<AdminRequestsPage />} />
+          <Route path="/admin/map" element={<AdminMapPage />} />
+          <Route path="/admin/audit" element={<AdminAuditPage />} />
         </Route>
       </Route>
       <Route path="/unauthorized" element={<UnauthorizedPage />} />

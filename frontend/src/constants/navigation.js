@@ -6,6 +6,10 @@ import {
   HeartHandshake,
   History,
   LayoutDashboard,
+  ClipboardList,
+  Map,
+  ScrollText,
+  Users,
   ListChecks,
   UserRound,
 } from 'lucide-react'
@@ -33,6 +37,11 @@ export const HOSPITAL_NAV = [
  */
 export const ADMIN_NAV = [
   { to: '/admin/dashboard', label: 'Admin dashboard', icon: LayoutDashboard },
+  { to: '/admin/hospitals', label: 'Hospitals', icon: Building2 },
+  { to: '/admin/users', label: 'Users', icon: Users },
+  { to: '/admin/requests', label: 'Blood requests', icon: ClipboardList },
+  { to: '/admin/map', label: 'Donor map', icon: Map },
+  { to: '/admin/audit', label: 'Audit log', icon: ScrollText },
 ]
 
 export function navigationForRole(role) {

@@ -19,6 +19,7 @@ export function setSession(session) {
       token: session.token,
       userId: session.userId,
       role: session.role,
+      user: session.user ?? null,
     }),
   )
 }

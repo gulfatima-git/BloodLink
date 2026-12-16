@@ -12,6 +12,8 @@ export function apiError(status, message, errors) {
 }
 
 export function getErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
+  // Contract format: { success:false, error:{ code, message } }
+  if (error?.response?.data?.error?.message) return error.response.data.error.message
   if (error?.response?.data?.message) return error.response.data.message
   if (error?.code === 'ECONNABORTED') {
     return 'The request timed out. Check that the API is running.'

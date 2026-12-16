@@ -1,17 +1,20 @@
 import * as mock from '@/mocks/authMock'
 import { api, unwrap } from '@/services/api'
 import { useMockData } from '@/utils/env'
-import { clearSession, setSession } from '@/utils/session'
+import { clearSession, getSession, setSession } from '@/utils/session'
 import { apiError } from '@/utils/errors'
 
 function storeAuth(result) {
-  const token = result.data?.token
-  const user = result.data?.user
-  if (!token || !user?.id) {
+  // API contract: data.accessToken. The older mock used data.token.
+  const token = result.data?.accessToken ?? result.data?.token
+  const raw = result.data?.user
+  if (!token || !raw?.id) {
     throw apiError(500, 'The auth response did not include a token and user. Confirm the contract with Member 1.')
   }
-  setSession({ token, userId: user.id, role: user.role })
-  return result
+  // The contract user has no display name, so fall back to email for the UI.
+  const user = { ...raw, fullName: raw.fullName ?? raw.name ?? raw.email }
+  setSession({ token, userId: user.id, role: user.role, user })
+  return { ...result, data: { ...result.data, user } }
 }
 
 export async function login(payload) {
@@ -30,7 +33,14 @@ export async function register(payload) {
 
 export async function getMe() {
   if (useMockData()) return mock.getMe()
-  return unwrap(api.get('/auth/me'))
+  try {
+    return await unwrap(api.get('/auth/me'))
+  } catch (error) {
+    // /auth/me is not in the contract: restore the user saved at login.
+    const saved = getSession()?.user
+    if (error?.response?.status === 404 && saved) return { data: saved, meta: null, message: null }
+    throw error
+  }
 }
 
 export async function logout() {

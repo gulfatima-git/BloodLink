@@ -100,3 +100,42 @@ test('returns conflict for a rejected hospital and not-found for an unknown hosp
   await request(app).patch(url).set('Authorization', bearer()).expect(404);
   expect(createAudit).not.toHaveBeenCalled();
 });
+
+test('lists pending hospitals with stable pagination and safe fields', async () => {
+  const lean = jest.fn().mockResolvedValue([
+    {
+      _id: id,
+      name: 'Demo Hospital',
+      city: 'Karachi',
+      approvalStatus: 'pending',
+    },
+  ]);
+  const query = { select: jest.fn(), sort: jest.fn(), skip: jest.fn(), limit: jest.fn(), lean };
+  for (const method of ['select', 'sort', 'skip', 'limit']) query[method].mockReturnValue(query);
+  const find = jest.spyOn(Hospital, 'find').mockReturnValue(query);
+  const count = jest.spyOn(Hospital, 'countDocuments').mockResolvedValue(3);
+  try {
+    const list = '/api/v1/admin/hospitals';
+    await request(app).get(list).set('Authorization', bearer('hospital')).expect(403);
+    await request(app).get(list).set('Authorization', bearer()).query({ limit: 101 }).expect(422);
+    expect(find).not.toHaveBeenCalled();
+    const { body } = await request(app)
+      .get(list)
+      .set('Authorization', bearer())
+      .query({ approvalStatus: 'pending', page: 2, limit: 2 })
+      .expect(200);
+    expect(find).toHaveBeenCalledWith({ approvalStatus: 'pending' });
+    expect(count).toHaveBeenCalledWith({ approvalStatus: 'pending' });
+    expect(query.sort).toHaveBeenCalledWith({ name: 1, _id: 1 });
+    expect(query.skip).toHaveBeenCalledWith(2);
+    expect(query.limit).toHaveBeenCalledWith(2);
+    expect(body).toEqual({
+      success: true,
+      data: [{ id, name: 'Demo Hospital', city: 'Karachi', approvalStatus: 'pending' }],
+      meta: { page: 2, limit: 2, total: 3, totalPages: 2 },
+    });
+  } finally {
+    find.mockRestore();
+    count.mockRestore();
+  }
+});

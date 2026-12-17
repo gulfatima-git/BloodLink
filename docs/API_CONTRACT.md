@@ -72,6 +72,7 @@ Match, donor response, and other shared DTOs exclude donor phone numbers, exact 
 | `GET /notifications` | Any active role, recipient-scoped | Member 3 | Member 2, Member 4 |
 | `PATCH /notifications/:id/read` | Any active role, recipient only | Member 3 | Member 2, Member 4 |
 | `GET /admin/analytics` | Admin | Member 1 | Member 4 |
+| `GET /admin/hospitals` | Admin | Member 1 | Member 4 |
 | `PATCH /admin/hospitals/:id/approve` | Admin | Member 1 | Member 4 |
 
 ## Integration status and handoff
@@ -81,7 +82,7 @@ Match, donor response, and other shared DTOs exclude donor phone numbers, exact 
 | Member 1 | Registration, login, session restore and sign-out, donor and hospital profiles, donor detail for admin, request matching, admin analytics, hospital approval | Apply the updated audit validator before sending an approval note. |
 | Member 3 | Fulfillment transaction service and handoff | Mount the request lifecycle, response, fulfillment, and notification HTTP routes from the table above. Request creation must use the approved hospital guard and require both active staff and approved facility status. |
 | Member 2 | Wire existing auth and profile endpoints. Refresh `GET /auth/me` after hospital approval to load the new account and facility state. | Test the request, response, and donation workflows when Member 3 routes land. |
-| Member 4 | Wire admin analytics and approval. The approval action accepts an empty body. | Connect the hospital picker or management list once its endpoint and paging contract are agreed. A known hospital ID can be used to test approval now. |
+| Member 4 | Wire admin analytics, hospital picker and approval. The approval action accepts an empty body. | Refresh the hospital picker after approval. |
 
 Member 2's donor request detail requires donor access to `GET /requests/:id`.
 The current contract grants access to the owning approved hospital and admins.
@@ -114,7 +115,7 @@ describe how to wire the feature handlers as they are implemented.
 | `POST /requests/:id/responses` | `authorize('donor')`. Derive the donor ID from the authenticated account and enforce request visibility and eligibility in the service. |
 | `GET /notifications` | Any active role. Scope the list to `req.user.id`. |
 | `PATCH /notifications/:id/read` | Any active role, then `requireOwnerOrAdmin(loadNotificationRecipientId, { allowAdmin: false })`. |
-| `GET /admin/analytics`, `PATCH /admin/hospitals/:id/approve` | `authorize('admin')`. |
+| `GET /admin/analytics`, `GET /admin/hospitals`, `PATCH /admin/hospitals/:id/approve` | `authorize('admin')`. |
 
 Validate path IDs before loading ownership. The illustrated loaders return
 the owner ID from MongoDB or `null` when the resource is absent. Retain
@@ -1016,6 +1017,36 @@ Body omitted.
   }
 }
 ```
+
+### `GET /admin/hospitals`
+
+Active admin only. Lists hospitals in name order with ID as the tie-breaker.
+Use `approvalStatus` to filter by `pending`, `approved`, `rejected`, or
+`suspended`. Omit it to list all hospitals. `page` defaults to 1 and `limit`
+defaults to 20 with a maximum of 100. Invalid filters or paging return 422.
+An empty or out-of-range page returns an empty `data` array with pagination
+metadata.
+
+```http
+GET /api/v1/admin/hospitals?approvalStatus=pending&page=1&limit=20
+```
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "660000000000000000000002",
+      "name": "Synthetic Demo Hospital",
+      "city": "Karachi",
+      "approvalStatus": "pending"
+    }
+  ],
+  "meta": { "page": 1, "limit": 20, "total": 1, "totalPages": 1 }
+}
+```
+
+Pass the selected `data[].id` to the approval endpoint and reload the pending list after approval.
 
 ### `PATCH /admin/hospitals/:id/approve`
 

@@ -2,11 +2,19 @@ import * as mock from '@/mocks/matchingMock'
 import { api, unwrap } from '@/services/api'
 import { useMockData } from '@/utils/env'
 
-export function getMatches(requestId, radiusKm, params = {}) {
+export async function getMatches(requestId, radiusKm, params = {}) {
   if (useMockData()) return mock.getMatches(requestId, radiusKm, params)
-  return unwrap(
+  const result = await unwrap(
     api.get(`/requests/${requestId}/matches`, {
       params: { radiusKm, ...params },
     }),
   )
+  return {
+    ...result,
+    data: (result.data || []).map((item) => ({
+      ...item,
+      distanceKm: item.distanceKmApprox ?? item.distanceKm,
+      displayName: item.displayName || item.donorId,
+    })),
+  }
 }

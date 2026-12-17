@@ -2,9 +2,28 @@ import * as mock from '@/mocks/notificationMock'
 import { api, unwrap } from '@/services/api'
 import { useMockData } from '@/utils/env'
 
-export function listNotifications(params) {
-  if (useMockData()) return mock.listNotifications(params)
-  return unwrap(api.get('/notifications', { params }))
+function presentNotification(item) {
+  return {
+    ...item,
+    isRead: item.readAt != null,
+    entityId: item.entityId || item.requestId,
+  }
+}
+
+export async function listNotifications(params = {}) {
+  if (useMockData()) {
+    const mockParams = { ...params }
+    if (params.unread != null) mockParams.unreadOnly = params.unread
+    delete mockParams.unread
+    return mock.listNotifications(mockParams)
+  }
+  const query = { ...params }
+  if (params.unreadOnly != null) {
+    query.unread = params.unreadOnly
+    delete query.unreadOnly
+  }
+  const result = await unwrap(api.get('/notifications', { params: query }))
+  return { ...result, data: (result.data || []).map(presentNotification) }
 }
 
 export function markNotificationRead(notificationId) {
@@ -13,7 +32,7 @@ export function markNotificationRead(notificationId) {
 }
 
 export async function markAllNotificationsRead(notifications) {
-  const unread = (notifications || []).filter((item) => !item.isRead)
+  const unread = (notifications || []).filter((item) => item.readAt == null && item.isRead !== true)
   await Promise.all(unread.map((item) => markNotificationRead(item.id)))
   return { data: { updated: unread.length } }
 }

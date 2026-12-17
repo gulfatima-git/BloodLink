@@ -1,0 +1,2370 @@
+{
+  "info": {
+    "name": "BloodLink REST API v0.1.0",
+    "description": "Synthetic contract fixtures. baseUrl includes /api/v1. Set a token for the role under test and replace example IDs with IDs from your environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "requestId",
+      "value": "660000000000000000000004",
+      "type": "string"
+    },
+    {
+      "key": "notificationId",
+      "value": "660000000000000000000006",
+      "type": "string"
+    },
+    {
+      "key": "hospitalId",
+      "value": "660000000000000000000002",
+      "type": "string"
+    },
+    {
+      "key": "donorId",
+      "value": "660000000000000000000003",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "POST /auth/register",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"donor@example.test\",\n  \"password\": \"DemoOnly-LongPassword1!\",\n  \"role\": \"donor\",\n  \"donorProfile\": {\n    \"bloodGroup\": \"O+\",\n    \"city\": \"Karachi\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Caller: Public. API owner: Member 1.\n\nRegisters a donor or hospital staff account. Public registration accepts only `donor` and `hospital`. Donors start `active`. Hospital users and their hospital start `pending`. For `hospital`, replace `donorProfile` with `hospitalProfile: { name, city, location }`. For `donor`, send `donorProfile: { bloodGroup, city }` with optional `location` and `phone`. Passwords require at least eight characters, including uppercase, lowercase, a digit, and a symbol. Hospital registration includes `data.approvalStatus: \"pending\"`. Availability and location visibility start off. Registration returns account metadata without issuing a token."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"donor@example.test\",\n  \"password\": \"DemoOnly-LongPassword1!\",\n  \"role\": \"donor\",\n  \"donorProfile\": {\n    \"bloodGroup\": \"O+\",\n    \"city\": \"Karachi\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "register"
+                  ]
+                },
+                "description": "Caller: Public. API owner: Member 1.\n\nRegisters a donor or hospital staff account. Public registration accepts only `donor` and `hospital`. Donors start `active`. Hospital users and their hospital start `pending`. For `hospital`, replace `donorProfile` with `hospitalProfile: { name, city, location }`. For `donor`, send `donorProfile: { bloodGroup, city }` with optional `location` and `phone`. Passwords require at least eight characters, including uppercase, lowercase, a digit, and a symbol. Hospital registration includes `data.approvalStatus: \"pending\"`. Availability and location visibility start off. Registration returns account metadata without issuing a token."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"user\": {\n      \"id\": \"660000000000000000000001\",\n      \"email\": \"donor@example.test\",\n      \"role\": \"donor\",\n      \"accountStatus\": \"active\"\n    }\n  }\n}"
+            },
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"donor@example.test\",\n  \"password\": \"DemoOnly-LongPassword1!\",\n  \"role\": \"donor\",\n  \"donorProfile\": {\n    \"bloodGroup\": \"O+\",\n    \"city\": \"Karachi\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "register"
+                  ]
+                },
+                "description": "Caller: Public. API owner: Member 1.\n\nRegisters a donor or hospital staff account. Public registration accepts only `donor` and `hospital`. Donors start `active`. Hospital users and their hospital start `pending`. For `hospital`, replace `donorProfile` with `hospitalProfile: { name, city, location }`. For `donor`, send `donorProfile: { bloodGroup, city }` with optional `location` and `phone`. Passwords require at least eight characters, including uppercase, lowercase, a digit, and a symbol. Hospital registration includes `data.approvalStatus: \"pending\"`. Availability and location visibility start off. Registration returns account metadata without issuing a token."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"An account with that email already exists\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/login",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"donor@example.test\",\n  \"password\": \"DemoOnly-LongPassword1!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Caller: Public. API owner: Member 1.\n\nAccepts email and password. Active users and pending hospital staff receive an access token. Hospital logins include `data.approvalStatus` and pending staff lack access to approval-gated operations. Suspended accounts receive `403` after valid credentials. Invalid credentials return the same `401` response for unknown emails and wrong passwords."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"donor@example.test\",\n  \"password\": \"DemoOnly-LongPassword1!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Caller: Public. API owner: Member 1.\n\nAccepts email and password. Active users and pending hospital staff receive an access token. Hospital logins include `data.approvalStatus` and pending staff lack access to approval-gated operations. Suspended accounts receive `403` after valid credentials. Invalid credentials return the same `401` response for unknown emails and wrong passwords."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"accessToken\": \"<jwt>\",\n    \"tokenType\": \"Bearer\",\n    \"expiresInSeconds\": 3600,\n    \"user\": {\n      \"id\": \"660000000000000000000001\",\n      \"email\": \"donor@example.test\",\n      \"role\": \"donor\",\n      \"accountStatus\": \"active\"\n    }\n  }\n}"
+            },
+            {
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"donor@example.test\",\n  \"password\": \"DemoOnly-LongPassword1!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Caller: Public. API owner: Member 1.\n\nAccepts email and password. Active users and pending hospital staff receive an access token. Hospital logins include `data.approvalStatus` and pending staff lack access to approval-gated operations. Suspended accounts receive `403` after valid credentials. Invalid credentials return the same `401` response for unknown emails and wrong passwords."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"UNAUTHORIZED\",\n    \"message\": \"Invalid credentials\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Donors",
+      "item": [
+        {
+          "name": "GET /donors/me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donors/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donors",
+                "me"
+              ]
+            },
+            "description": "Caller: Donor. API owner: Member 1.\n\nReads the donor profile linked to `sub`. The approximate point is visible in the caller's own profile, even when sharing is off."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/donors/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "donors",
+                    "me"
+                  ]
+                },
+                "description": "Caller: Donor. API owner: Member 1.\n\nReads the donor profile linked to `sub`. The approximate point is visible in the caller's own profile, even when sharing is off."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"660000000000000000000003\",\n    \"bloodGroup\": \"O+\",\n    \"availability\": \"available\",\n    \"locationVisible\": true,\n    \"city\": \"Karachi\",\n    \"approximateLocation\": {\n      \"type\": \"Point\",\n      \"coordinates\": [\n        67.07,\n        24.91\n      ]\n    },\n    \"contactPreference\": \"inApp\",\n    \"updatedAt\": \"2030-01-15T10:00:00.000Z\",\n    \"phone\": null,\n    \"consentUpdatedAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/donors/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "donors",
+                    "me"
+                  ]
+                },
+                "description": "Caller: Donor. API owner: Member 1.\n\nReads the donor profile linked to `sub`. The approximate point is visible in the caller's own profile, even when sharing is off."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Donor profile not found\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "PATCH /donors/me",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"availability\": \"available\",\n  \"locationVisible\": true,\n  \"approximateLocation\": {\n    \"type\": \"Point\",\n    \"coordinates\": [\n      67.07,\n      24.91\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/donors/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donors",
+                "me"
+              ]
+            },
+            "description": "Donor only. Updates the authenticated donor. Availability uses available/unavailable. Accepts one of approximateLocation and location, and an optional owner-only phone."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"availability\": \"available\",\n  \"locationVisible\": true,\n  \"approximateLocation\": {\n    \"type\": \"Point\",\n    \"coordinates\": [\n      67.07,\n      24.91\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/donors/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "donors",
+                    "me"
+                  ]
+                },
+                "description": "Donor only. Updates the authenticated donor. Availability uses available/unavailable. Accepts one of approximateLocation and location, and an optional owner-only phone."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"660000000000000000000003\",\n    \"bloodGroup\": \"O+\",\n    \"availability\": \"available\",\n    \"locationVisible\": true,\n    \"city\": \"Karachi\",\n    \"approximateLocation\": {\n      \"type\": \"Point\",\n      \"coordinates\": [\n        67.07,\n        24.91\n      ]\n    },\n    \"contactPreference\": \"inApp\",\n    \"updatedAt\": \"2030-01-15T10:00:00.000Z\",\n    \"phone\": null,\n    \"consentUpdatedAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Content",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"availability\": \"available\",\n  \"locationVisible\": true,\n  \"approximateLocation\": {\n    \"type\": \"Point\",\n    \"coordinates\": [\n      67.07,\n      24.91\n    ]\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/donors/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "donors",
+                    "me"
+                  ]
+                },
+                "description": "Donor only. Updates the authenticated donor. Availability uses available/unavailable. Accepts one of approximateLocation and location, and an optional owner-only phone."
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Request validation failed\",\n    \"details\": [\n      {\n        \"path\": \"approximateLocation.coordinates\",\n        \"message\": \"Expected longitude and latitude in range\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Requests",
+      "item": [
+        {
+          "name": "GET /requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests?page=1&limit=20&scope=open&bloodGroup=O%2B&sort=-createdAt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "scope",
+                  "value": "open"
+                },
+                {
+                  "key": "bloodGroup",
+                  "value": "O+"
+                },
+                {
+                  "key": "sort",
+                  "value": "-createdAt"
+                }
+              ]
+            },
+            "description": "Caller: Any active role. API owner: Member 3.\n\nBrowse visible requests. Default `scope=open` means effective `open` or `matched` and unexpired. `scope=mine` is hospital-only and includes that hospital's requests in any state. `scope=all` is admin-only. Filters are `bloodGroup`, `city`, `urgency`, and `status`, intersected with scope. Sort by `createdAt`, `updatedAt`, or `expiresAt`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests?page=1&limit=20&scope=open&bloodGroup=O%2B&sort=-createdAt",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    },
+                    {
+                      "key": "scope",
+                      "value": "open"
+                    },
+                    {
+                      "key": "bloodGroup",
+                      "value": "O+"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt"
+                    }
+                  ]
+                },
+                "description": "Caller: Any active role. API owner: Member 3.\n\nBrowse visible requests. Default `scope=open` means effective `open` or `matched` and unexpired. `scope=mine` is hospital-only and includes that hospital's requests in any state. `scope=all` is admin-only. Filters are `bloodGroup`, `city`, `urgency`, and `status`, intersected with scope. Sort by `createdAt`, `updatedAt`, or `expiresAt`."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"660000000000000000000004\",\n      \"hospitalId\": \"660000000000000000000002\",\n      \"hospitalName\": \"Synthetic Demo Hospital\",\n      \"bloodGroup\": \"O+\",\n      \"units\": 2,\n      \"urgency\": \"urgent\",\n      \"city\": \"Karachi\",\n      \"location\": {\n        \"type\": \"Point\",\n        \"coordinates\": [\n          67.064,\n          24.903\n        ]\n      },\n      \"status\": \"open\",\n      \"expiresAt\": \"2030-01-16T10:00:00.000Z\",\n      \"createdAt\": \"2030-01-15T10:00:00.000Z\",\n      \"updatedAt\": \"2030-01-15T10:00:00.000Z\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Content",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests?page=1&limit=20&scope=open&bloodGroup=O%2B&sort=-createdAt",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    },
+                    {
+                      "key": "scope",
+                      "value": "open"
+                    },
+                    {
+                      "key": "bloodGroup",
+                      "value": "O+"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt"
+                    }
+                  ]
+                },
+                "description": "Caller: Any active role. API owner: Member 3.\n\nBrowse visible requests. Default `scope=open` means effective `open` or `matched` and unexpired. `scope=mine` is hospital-only and includes that hospital's requests in any state. `scope=all` is admin-only. Filters are `bloodGroup`, `city`, `urgency`, and `status`, intersected with scope. Sort by `createdAt`, `updatedAt`, or `expiresAt`."
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Request validation failed\",\n    \"details\": [\n      {\n        \"path\": \"limit\",\n        \"message\": \"Must be at most 100\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /requests",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bloodGroup\": \"O+\",\n  \"units\": 2,\n  \"urgency\": \"urgent\",\n  \"city\": \"Karachi\",\n  \"location\": {\n    \"type\": \"Point\",\n    \"coordinates\": [\n      67.064,\n      24.903\n    ]\n  },\n  \"expiresAt\": \"2030-01-16T10:00:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests"
+              ]
+            },
+            "description": "Caller: Approved hospital. API owner: Member 3.\n\nCreates an `open` request owned by the caller's hospital. `units` is a whole number from 1 to 100, `expiresAt` must be in the future, and `location` is the hospital or collection site. Ownership and status are assigned server-side."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bloodGroup\": \"O+\",\n  \"units\": 2,\n  \"urgency\": \"urgent\",\n  \"city\": \"Karachi\",\n  \"location\": {\n    \"type\": \"Point\",\n    \"coordinates\": [\n      67.064,\n      24.903\n    ]\n  },\n  \"expiresAt\": \"2030-01-16T10:00:00.000Z\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests"
+                  ]
+                },
+                "description": "Caller: Approved hospital. API owner: Member 3.\n\nCreates an `open` request owned by the caller's hospital. `units` is a whole number from 1 to 100, `expiresAt` must be in the future, and `location` is the hospital or collection site. Ownership and status are assigned server-side."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"660000000000000000000004\",\n    \"hospitalId\": \"660000000000000000000002\",\n    \"hospitalName\": \"Synthetic Demo Hospital\",\n    \"bloodGroup\": \"O+\",\n    \"units\": 2,\n    \"urgency\": \"urgent\",\n    \"city\": \"Karachi\",\n    \"location\": {\n      \"type\": \"Point\",\n      \"coordinates\": [\n        67.064,\n        24.903\n      ]\n    },\n    \"status\": \"open\",\n    \"expiresAt\": \"2030-01-16T10:00:00.000Z\",\n    \"createdAt\": \"2030-01-15T10:00:00.000Z\",\n    \"updatedAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bloodGroup\": \"O+\",\n  \"units\": 2,\n  \"urgency\": \"urgent\",\n  \"city\": \"Karachi\",\n  \"location\": {\n    \"type\": \"Point\",\n    \"coordinates\": [\n      67.064,\n      24.903\n    ]\n  },\n  \"expiresAt\": \"2030-01-16T10:00:00.000Z\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests"
+                  ]
+                },
+                "description": "Caller: Approved hospital. API owner: Member 3.\n\nCreates an `open` request owned by the caller's hospital. `units` is a whole number from 1 to 100, `expiresAt` must be in the future, and `location` is the hospital or collection site. Ownership and status are assigned server-side."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Hospital approval required\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /requests/:id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}"
+              ]
+            },
+            "description": "Caller: Owning approved hospital or admin. API owner: Member 3.\n\nReads a single request within role and ownership scope. Donors use the request summary in the browse response."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}"
+                  ]
+                },
+                "description": "Caller: Owning approved hospital or admin. API owner: Member 3.\n\nReads a single request within role and ownership scope. Donors use the request summary in the browse response."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"660000000000000000000004\",\n    \"hospitalId\": \"660000000000000000000002\",\n    \"hospitalName\": \"Synthetic Demo Hospital\",\n    \"bloodGroup\": \"O+\",\n    \"units\": 2,\n    \"urgency\": \"urgent\",\n    \"city\": \"Karachi\",\n    \"location\": {\n      \"type\": \"Point\",\n      \"coordinates\": [\n        67.064,\n        24.903\n      ]\n    },\n    \"status\": \"open\",\n    \"expiresAt\": \"2030-01-16T10:00:00.000Z\",\n    \"createdAt\": \"2030-01-15T10:00:00.000Z\",\n    \"updatedAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}"
+                  ]
+                },
+                "description": "Caller: Owning approved hospital or admin. API owner: Member 3.\n\nReads a single request within role and ownership scope. Donors use the request summary in the browse response."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Request not found\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "PATCH /requests/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"urgency\": \"critical\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}"
+              ]
+            },
+            "description": "Caller: Owning approved hospital or admin. API owner: Member 3.\n\nAccepts text-free field edits: `units` (whole number from 1 to 100), `urgency`, and `expiresAt` on `open` requests. A separate `{ \"status\": \"cancelled\" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"urgency\": \"critical\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}"
+                  ]
+                },
+                "description": "Caller: Owning approved hospital or admin. API owner: Member 3.\n\nAccepts text-free field edits: `units` (whole number from 1 to 100), `urgency`, and `expiresAt` on `open` requests. A separate `{ \"status\": \"cancelled\" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"660000000000000000000004\",\n    \"hospitalId\": \"660000000000000000000002\",\n    \"hospitalName\": \"Synthetic Demo Hospital\",\n    \"bloodGroup\": \"O+\",\n    \"units\": 2,\n    \"urgency\": \"critical\",\n    \"city\": \"Karachi\",\n    \"location\": {\n      \"type\": \"Point\",\n      \"coordinates\": [\n        67.064,\n        24.903\n      ]\n    },\n    \"status\": \"open\",\n    \"expiresAt\": \"2030-01-16T10:00:00.000Z\",\n    \"createdAt\": \"2030-01-15T10:00:00.000Z\",\n    \"updatedAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"urgency\": \"critical\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}"
+                  ]
+                },
+                "description": "Caller: Owning approved hospital or admin. API owner: Member 3.\n\nAccepts text-free field edits: `units` (whole number from 1 to 100), `urgency`, and `expiresAt` on `open` requests. A separate `{ \"status\": \"cancelled\" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Request cannot be updated in its current state\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /requests/:id/matches",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/matches?radiusKm=10&page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "matches"
+              ],
+              "query": [
+                {
+                  "key": "radiusKm",
+                  "value": "10"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/matches?radiusKm=10&page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "matches"
+                  ],
+                  "query": [
+                    {
+                      "key": "radiusKm",
+                      "value": "10"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"donorId\": \"660000000000000000000003\",\n      \"bloodGroup\": \"O+\",\n      \"city\": \"Karachi\",\n      \"availability\": true,\n      \"distanceKmApprox\": 2\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"totalPages\": 1,\n    \"radiusKm\": 10,\n    \"disclaimer\": \"Potential matches only. Blood bank staff must verify compatibility, screening and eligibility.\",\n    \"matchType\": \"preliminary\",\n    \"compatibilityPolicy\": \"exact_blood_group_only\"\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Content",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/matches?radiusKm=10&page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "matches"
+                  ],
+                  "query": [
+                    {
+                      "key": "radiusKm",
+                      "value": "10"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Request validation failed\",\n    \"details\": [\n      {\n        \"path\": \"radiusKm\",\n        \"message\": \"Exceeds the configured maximum search radius\"\n      }\n    ]\n  }\n}"
+            },
+            {
+              "name": "Forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/matches?radiusKm=10&page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "matches"
+                  ],
+                  "query": [
+                    {
+                      "key": "radiusKm",
+                      "value": "10"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
+              },
+              "code": 403,
+              "status": "Forbidden",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Only the owning approved hospital can view these matches\"\n  }\n}"
+            },
+            {
+              "name": "Conflict",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/matches?radiusKm=10&page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "matches"
+                  ],
+                  "query": [
+                    {
+                      "key": "radiusKm",
+                      "value": "10"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
+              },
+              "code": 409,
+              "status": "Conflict",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Blood request is not active for matching\",\n    \"reason\": \"expired\"\n  }\n}"
+            },
+            {
+              "name": "no_matching_donors",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/matches?radiusKm=10&page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "matches"
+                  ],
+                  "query": [
+                    {
+                      "key": "radiusKm",
+                      "value": "10"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": [],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 0,\n    \"totalPages\": 0,\n    \"radiusKm\": 10,\n    \"reason\": \"no_matching_donors\",\n    \"message\": \"No matching donors in this search radius.\",\n    \"disclaimer\": \"Potential matches only. Blood bank staff must verify compatibility, screening and eligibility.\",\n    \"matchType\": \"preliminary\",\n    \"compatibilityPolicy\": \"exact_blood_group_only\"\n  }\n}"
+            },
+            {
+              "name": "no_available_donors",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/matches?radiusKm=10&page=1&limit=20",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "matches"
+                  ],
+                  "query": [
+                    {
+                      "key": "radiusKm",
+                      "value": "10"
+                    },
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    }
+                  ]
+                },
+                "description": "Owning approved hospital or admin (read-only). Returns potential leads from active, visible, unexpired requests. Accepts radiusKm, limit, and page. A non-owner hospital receives 403; an inactive or expired request receives 409."
+              },
+              "code": 200,
+              "status": "OK",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": [],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 0,\n    \"totalPages\": 0,\n    \"radiusKm\": 10,\n    \"reason\": \"no_available_donors\",\n    \"message\": \"Nearby matching donors are currently unavailable.\",\n    \"disclaimer\": \"Potential matches only. Blood bank staff must verify compatibility, screening and eligibility.\",\n    \"matchType\": \"preliminary\",\n    \"compatibilityPolicy\": \"exact_blood_group_only\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /requests/:id/responses",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"accepted\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/responses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "responses"
+              ]
+            },
+            "description": "Caller: Donor. API owner: Member 3.\n\nCreates or updates the caller's one response per request. Allowed statuses are `accepted`, `declined`, and `withdrawn`. A withdrawal requires an existing response. The request must be visible and unexpired. Returns `201` for first creation and `200` for updates or identical retries. Accepting records willingness to be contacted in-app."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"accepted\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/responses",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "responses"
+                  ]
+                },
+                "description": "Caller: Donor. API owner: Member 3.\n\nCreates or updates the caller's one response per request. Allowed statuses are `accepted`, `declined`, and `withdrawn`. A withdrawal requires an existing response. The request must be visible and unexpired. Returns `201` for first creation and `200` for updates or identical retries. Accepting records willingness to be contacted in-app."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"660000000000000000000005\",\n    \"requestId\": \"660000000000000000000004\",\n    \"donorId\": \"660000000000000000000003\",\n    \"status\": \"accepted\",\n    \"updatedAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "200 OK (existing response)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"accepted\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/responses",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "responses"
+                  ]
+                },
+                "description": "Caller: Donor. API owner: Member 3.\n\nCreates or updates the caller's one response per request. Allowed statuses are `accepted`, `declined`, and `withdrawn`. A withdrawal requires an existing response. The request must be visible and unexpired. Returns `201` for first creation and `200` for updates or identical retries. Accepting records willingness to be contacted in-app."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"660000000000000000000005\",\n    \"requestId\": \"660000000000000000000004\",\n    \"donorId\": \"660000000000000000000003\",\n    \"status\": \"accepted\",\n    \"updatedAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"accepted\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/responses",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "responses"
+                  ]
+                },
+                "description": "Caller: Donor. API owner: Member 3.\n\nCreates or updates the caller's one response per request. Allowed statuses are `accepted`, `declined`, and `withdrawn`. A withdrawal requires an existing response. The request must be visible and unexpired. Returns `201` for first creation and `200` for updates or identical retries. Accepting records willingness to be contacted in-app."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Request is closed for responses\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /requests/:id/responses",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/responses?page=1&limit=20&status=accepted&sort=-updatedAt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "responses"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "status",
+                  "value": "accepted"
+                },
+                {
+                  "key": "sort",
+                  "value": "-updatedAt"
+                }
+              ]
+            },
+            "description": "Caller: Owning approved hospital. API owner: Member 3.\n\nLists safe response DTOs for the request. Filter by `status` and sort by `updatedAt`. The donor ID is an opaque reference for in-app workflows."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/responses?page=1&limit=20&status=accepted&sort=-updatedAt",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "responses"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    },
+                    {
+                      "key": "status",
+                      "value": "accepted"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-updatedAt"
+                    }
+                  ]
+                },
+                "description": "Caller: Owning approved hospital. API owner: Member 3.\n\nLists safe response DTOs for the request. Filter by `status` and sort by `updatedAt`. The donor ID is an opaque reference for in-app workflows."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"660000000000000000000005\",\n      \"requestId\": \"660000000000000000000004\",\n      \"donorId\": \"660000000000000000000003\",\n      \"status\": \"accepted\",\n      \"updatedAt\": \"2030-01-15T10:00:00.000Z\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/responses?page=1&limit=20&status=accepted&sort=-updatedAt",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "responses"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    },
+                    {
+                      "key": "status",
+                      "value": "accepted"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-updatedAt"
+                    }
+                  ]
+                },
+                "description": "Caller: Owning approved hospital. API owner: Member 3.\n\nLists safe response DTOs for the request. Filter by `status` and sort by `updatedAt`. The donor ID is an opaque reference for in-app workflows."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Request not found\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /requests/:id/fulfill",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmations\": [\n    {\n      \"responseId\": \"660000000000000000000005\",\n      \"units\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/fulfill",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "fulfill"
+              ]
+            },
+            "description": "Caller: Owning approved hospital. API owner: Member 3.\n\nAtomically marks an unexpired `open` or `matched` request fulfilled using accepted responses belonging to that request. `confirmations` must contain distinct response IDs and whole-number `units` from 1 to 100 that sum to the requested units. An identical retry returns the recorded outcome with `200`. A different confirmation on an already fulfilled request returns `409`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"confirmations\": [\n    {\n      \"responseId\": \"660000000000000000000005\",\n      \"units\": 2\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/fulfill",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "fulfill"
+                  ]
+                },
+                "description": "Caller: Owning approved hospital. API owner: Member 3.\n\nAtomically marks an unexpired `open` or `matched` request fulfilled using accepted responses belonging to that request. `confirmations` must contain distinct response IDs and whole-number `units` from 1 to 100 that sum to the requested units. An identical retry returns the recorded outcome with `200`. A different confirmation on an already fulfilled request returns `409`."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"request\": {\n      \"id\": \"660000000000000000000004\",\n      \"hospitalId\": \"660000000000000000000002\",\n      \"hospitalName\": \"Synthetic Demo Hospital\",\n      \"bloodGroup\": \"O+\",\n      \"units\": 2,\n      \"urgency\": \"urgent\",\n      \"city\": \"Karachi\",\n      \"location\": {\n        \"type\": \"Point\",\n        \"coordinates\": [\n          67.064,\n          24.903\n        ]\n      },\n      \"status\": \"fulfilled\",\n      \"expiresAt\": \"2030-01-16T10:00:00.000Z\",\n      \"createdAt\": \"2030-01-15T10:00:00.000Z\",\n      \"updatedAt\": \"2030-01-15T10:00:00.000Z\"\n    },\n    \"unitsFulfilled\": 2,\n    \"fulfilledAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"confirmations\": [\n    {\n      \"responseId\": \"660000000000000000000005\",\n      \"units\": 2\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/requests/{{requestId}}/fulfill",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "requests",
+                    "{{requestId}}",
+                    "fulfill"
+                  ]
+                },
+                "description": "Caller: Owning approved hospital. API owner: Member 3.\n\nAtomically marks an unexpired `open` or `matched` request fulfilled using accepted responses belonging to that request. `confirmations` must contain distinct response IDs and whole-number `units` from 1 to 100 that sum to the requested units. An identical retry returns the recorded outcome with `200`. A different confirmation on an already fulfilled request returns `409`."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"CONFLICT\",\n    \"message\": \"Request cannot be fulfilled with these confirmations\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "GET /notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications?page=1&limit=20&unread=true&sort=-createdAt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "unread",
+                  "value": "true"
+                },
+                {
+                  "key": "sort",
+                  "value": "-createdAt"
+                }
+              ]
+            },
+            "description": "Caller: Any active role, recipient-scoped. API owner: Member 3.\n\nLists only notifications for the caller. Optional `unread=true` selects unread, and `unread=false` selects read. Sort by `createdAt`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/notifications?page=1&limit=20&unread=true&sort=-createdAt",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notifications"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    },
+                    {
+                      "key": "unread",
+                      "value": "true"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt"
+                    }
+                  ]
+                },
+                "description": "Caller: Any active role, recipient-scoped. API owner: Member 3.\n\nLists only notifications for the caller. Optional `unread=true` selects unread, and `unread=false` selects read. Sort by `createdAt`."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": \"660000000000000000000006\",\n      \"type\": \"requestMatched\",\n      \"requestId\": \"660000000000000000000004\",\n      \"message\": \"A synthetic donor responded to your request.\",\n      \"createdAt\": \"2030-01-15T10:00:00.000Z\",\n      \"readAt\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"limit\": 20,\n    \"total\": 1,\n    \"totalPages\": 1\n  }\n}"
+            },
+            {
+              "name": "422 Unprocessable Content",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/notifications?page=1&limit=20&unread=true&sort=-createdAt",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notifications"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    },
+                    {
+                      "key": "unread",
+                      "value": "true"
+                    },
+                    {
+                      "key": "sort",
+                      "value": "-createdAt"
+                    }
+                  ]
+                },
+                "description": "Caller: Any active role, recipient-scoped. API owner: Member 3.\n\nLists only notifications for the caller. Optional `unread=true` selects unread, and `unread=false` selects read. Sort by `createdAt`."
+              },
+              "status": "Unprocessable Content",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"message\": \"Request validation failed\",\n    \"details\": [\n      {\n        \"path\": \"unread\",\n        \"message\": \"Expected true or false\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "PATCH /notifications/:id/read",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications/{{notificationId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications",
+                "{{notificationId}}",
+                "read"
+              ]
+            },
+            "description": "Caller: Any active role, recipient only. API owner: Member 3.\n\nMarks a notification read. Omit the body. Repeating the action returns the same `readAt` timestamp. Other users' IDs return `404`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/notifications/{{notificationId}}/read",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notifications",
+                    "{{notificationId}}",
+                    "read"
+                  ]
+                },
+                "description": "Caller: Any active role, recipient only. API owner: Member 3.\n\nMarks a notification read. Omit the body. Repeating the action returns the same `readAt` timestamp. Other users' IDs return `404`."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"660000000000000000000006\",\n    \"type\": \"requestMatched\",\n    \"requestId\": \"660000000000000000000004\",\n    \"message\": \"A synthetic donor responded to your request.\",\n    \"createdAt\": \"2030-01-15T10:00:00.000Z\",\n    \"readAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/notifications/{{notificationId}}/read",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "notifications",
+                    "{{notificationId}}",
+                    "read"
+                  ]
+                },
+                "description": "Caller: Any active role, recipient only. API owner: Member 3.\n\nMarks a notification read. Omit the body. Repeating the action returns the same `readAt` timestamp. Other users' IDs return `404`."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Notification not found\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "GET /admin/analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/analytics?from=2030-01-01T00%3A00%3A00.000Z&to=2030-02-01T00%3A00%3A00.000Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "analytics"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2030-01-01T00:00:00.000Z"
+                },
+                {
+                  "key": "to",
+                  "value": "2030-02-01T00:00:00.000Z"
+                }
+              ]
+            },
+            "description": "Caller: Admin. API owner: Member 1.\n\nReturns aggregate counts. `from` is inclusive and `to` exclusive in UTC, with a maximum range of 366 days. When omitted, `to` defaults to now and `from` to 30 days before `to` or now. The cohort is requests created in that range, with outcomes as of report generation. `responseRate` is the share of cohort requests with at least one donor response. `fulfillmentRate` is fulfilled requests divided by cohort requests. Rates range from 0 to 1 and are null for an empty cohort. `avgFirstResponseMinutes` is null when none responded. This is one bounded report object. Monthly series are limited by the date range, and `byCity` returns up to 20 cities by descending total with name as tie-breaker."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/analytics?from=2030-01-01T00%3A00%3A00.000Z&to=2030-02-01T00%3A00%3A00.000Z",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "analytics"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "2030-01-01T00:00:00.000Z"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2030-02-01T00:00:00.000Z"
+                    }
+                  ]
+                },
+                "description": "Caller: Admin. API owner: Member 1.\n\nReturns aggregate counts. `from` is inclusive and `to` exclusive in UTC, with a maximum range of 366 days. When omitted, `to` defaults to now and `from` to 30 days before `to` or now. The cohort is requests created in that range, with outcomes as of report generation. `responseRate` is the share of cohort requests with at least one donor response. `fulfillmentRate` is fulfilled requests divided by cohort requests. Rates range from 0 to 1 and are null for an empty cohort. `avgFirstResponseMinutes` is null when none responded. This is one bounded report object. Monthly series are limited by the date range, and `byCity` returns up to 20 cities by descending total with name as tie-breaker."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"from\": \"2030-01-01T00:00:00.000Z\",\n    \"to\": \"2030-02-01T00:00:00.000Z\",\n    \"city\": null,\n    \"summary\": {\n      \"totals\": {\n        \"requests\": 2,\n        \"fulfilled\": 1,\n        \"requestsWithAcceptedResponse\": 1,\n        \"published\": 2,\n        \"responses\": 1,\n        \"requestsWithTimedResponse\": 1\n      },\n      \"responseRate\": 0.5,\n      \"fulfillmentRate\": 0.5,\n      \"avgResponsesPerRequest\": 0.5,\n      \"avgFirstResponseMinutes\": 16\n    },\n    \"fulfillmentByBloodGroup\": [\n      {\n        \"bloodGroup\": \"O+\",\n        \"published\": 2,\n        \"fulfilled\": 1,\n        \"fulfillmentRate\": 0.5\n      }\n    ],\n    \"byBloodGroup\": [\n      {\n        \"bloodGroup\": \"O+\",\n        \"count\": 2\n      }\n    ],\n    \"byCity\": [\n      {\n        \"city\": \"Karachi\",\n        \"count\": 2\n      }\n    ],\n    \"byUrgency\": [\n      {\n        \"urgency\": \"urgent\",\n        \"count\": 2\n      }\n    ],\n    \"byStatus\": [\n      {\n        \"status\": \"open\",\n        \"count\": 1\n      },\n      {\n        \"status\": \"fulfilled\",\n        \"count\": 1\n      }\n    ],\n    \"monthlyTrend\": [\n      {\n        \"month\": \"2030-01\",\n        \"requests\": 2,\n        \"fulfilled\": 1\n      }\n    ]\n  }\n}"
+            },
+            {
+              "name": "403 Forbidden",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/analytics?from=2030-01-01T00%3A00%3A00.000Z&to=2030-02-01T00%3A00%3A00.000Z",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "analytics"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "2030-01-01T00:00:00.000Z"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2030-02-01T00:00:00.000Z"
+                    }
+                  ]
+                },
+                "description": "Caller: Admin. API owner: Member 1.\n\nReturns aggregate counts. `from` is inclusive and `to` exclusive in UTC, with a maximum range of 366 days. When omitted, `to` defaults to now and `from` to 30 days before `to` or now. The cohort is requests created in that range, with outcomes as of report generation. `responseRate` is the share of cohort requests with at least one donor response. `fulfillmentRate` is fulfilled requests divided by cohort requests. Rates range from 0 to 1 and are null for an empty cohort. `avgFirstResponseMinutes` is null when none responded. This is one bounded report object. Monthly series are limited by the date range, and `byCity` returns up to 20 cities by descending total with name as tie-breaker."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"FORBIDDEN\",\n    \"message\": \"Admin access required\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "PATCH /admin/hospitals/:id/approve",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Synthetic verification completed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/hospitals/{{hospitalId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "hospitals",
+                "{{hospitalId}}",
+                "approve"
+              ]
+            },
+            "description": "Caller: Admin. API owner: Member 1.\n\nApproves the hospital and activates its linked pending staff accounts. An already approved hospital returns `200`. A suspended or rejected hospital returns `409`. An optional `note` is audit-only and limited to 250 characters."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": \"Synthetic verification completed\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/admin/hospitals/{{hospitalId}}/approve",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "hospitals",
+                    "{{hospitalId}}",
+                    "approve"
+                  ]
+                },
+                "description": "Caller: Admin. API owner: Member 1.\n\nApproves the hospital and activates its linked pending staff accounts. An already approved hospital returns `200`. A suspended or rejected hospital returns `409`. An optional `note` is audit-only and limited to 250 characters."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"id\": \"660000000000000000000002\",\n    \"name\": \"Synthetic Demo Hospital\",\n    \"approvalStatus\": \"approved\",\n    \"approvedAt\": \"2030-01-15T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": \"Synthetic verification completed\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/admin/hospitals/{{hospitalId}}/approve",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "hospitals",
+                    "{{hospitalId}}",
+                    "approve"
+                  ]
+                },
+                "description": "Caller: Admin. API owner: Member 1.\n\nApproves the hospital and activates its linked pending staff accounts. An already approved hospital returns `200`. A suspended or rejected hospital returns `409`. An optional `note` is audit-only and limited to 250 characters."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Hospital not found\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /admin/donors/:id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/donors/{{donorId}}",
+            "description": "Admin-only donor metadata. Phone, location, and linked account ID are omitted."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import { clearSession, setSession } from '@/utils/session'
 import { apiError } from '@/utils/errors'
 
 function storeAuth(result) {
-  const token = result.data?.token
+  const token = result.data?.accessToken || result.data?.token
   const user = result.data?.user
   if (!token || !user?.id) {
     throw apiError(500, 'The auth response did not include a token and user. Confirm the contract with Member 1.')
@@ -21,11 +21,33 @@ export async function login(payload) {
   return storeAuth(result)
 }
 
+function registrationBody(payload) {
+  if (payload.role === 'hospital') {
+    return {
+      email: payload.email,
+      password: payload.password,
+      role: 'hospital',
+      hospitalProfile: {
+        name: payload.hospitalName,
+        city: payload.city,
+        location: payload.location,
+      },
+    }
+  }
+  return {
+    email: payload.email,
+    password: payload.password,
+    role: 'donor',
+    donorProfile: {
+      bloodGroup: payload.bloodGroup,
+      city: payload.city,
+    },
+  }
+}
+
 export async function register(payload) {
-  const result = useMockData()
-    ? await mock.register(payload)
-    : await unwrap(api.post('/auth/register', payload))
-  return storeAuth(result)
+  if (useMockData()) return storeAuth(await mock.register(payload))
+  return unwrap(api.post('/auth/register', registrationBody(payload)))
 }
 
 export async function getMe() {

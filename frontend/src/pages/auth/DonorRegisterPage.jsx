@@ -12,6 +12,7 @@ import { useAuth } from '@/context/AuthContext'
 import { BLOOD_GROUPS } from '@/constants/bloodGroups'
 import { CONTACT_PREFERENCES } from '@/constants/contactPreference'
 import { homePathForRole } from '@/constants/roles'
+import { getSession } from '@/utils/session'
 import { locationForArea } from '@/constants/areas'
 import { getErrorMessage, getFieldErrors } from '@/utils/errors'
 import { validateDonorRegistration } from '@/utils/validators'
@@ -49,7 +50,7 @@ export function DonorRegisterPage() {
     if (Object.keys(nextErrors).length) return
     setPending(true)
     try {
-      const user = await register({
+      await register({
         role: 'donor',
         fullName: form.fullName,
         email: form.email.trim(),
@@ -63,8 +64,13 @@ export function DonorRegisterPage() {
         availability: form.availability,
         locationVisible: form.locationVisible,
       })
-      toast.success('Donor account created')
-      navigate(homePathForRole(user.role), { replace: true })
+      if (getSession()?.token) {
+        toast.success('Donor account created')
+        navigate(homePathForRole('donor'), { replace: true })
+      } else {
+        toast.success('Account created. Sign in to continue.')
+        navigate('/login', { replace: true })
+      }
     } catch (error) {
       setErrors(getFieldErrors(error))
       toast.error(getErrorMessage(error))

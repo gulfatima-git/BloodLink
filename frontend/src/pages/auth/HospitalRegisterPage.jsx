@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { AuthLayout } from '@/layouts/AuthLayout'
 import { useAuth } from '@/context/AuthContext'
 import { homePathForRole } from '@/constants/roles'
+import { getSession } from '@/utils/session'
 import { locationForArea } from '@/constants/areas'
 import { getErrorMessage, getFieldErrors } from '@/utils/errors'
 import { validateHospitalRegistration } from '@/utils/validators'
@@ -45,7 +46,7 @@ export function HospitalRegisterPage() {
     if (Object.keys(nextErrors).length) return
     setPending(true)
     try {
-      const user = await register({
+      await register({
         role: 'hospital',
         fullName: form.fullName,
         hospitalName: form.hospitalName,
@@ -58,8 +59,13 @@ export function HospitalRegisterPage() {
         area: form.area,
         location,
       })
-      toast.success('Hospital account created. Approval is still pending.')
-      navigate(homePathForRole(user.role), { replace: true })
+      if (getSession()?.token) {
+        toast.success('Hospital account created. Approval is still pending.')
+        navigate(homePathForRole('hospital'), { replace: true })
+      } else {
+        toast.success('Account created. You can sign in after an administrator approves the hospital.')
+        navigate('/login', { replace: true })
+      }
     } catch (error) {
       setErrors(getFieldErrors(error))
       toast.error(getErrorMessage(error))
@@ -69,7 +75,7 @@ export function HospitalRegisterPage() {
   }
 
   return (
-    <AuthLayout title="Hospital registration" subtitle="The account can sign in immediately, but publishing stays locked until an administrator approves it.">
+    <AuthLayout title="Hospital registration" subtitle="The hospital starts pending. Sign-in stays blocked until an administrator approves it.">
       <form className="space-y-4" onSubmit={onSubmit} noValidate>
         <FormField label="Staff name" htmlFor="fullName" error={errors.fullName} required>
           <Input id="fullName" value={form.fullName} aria-invalid={Boolean(errors.fullName)} onChange={(event) => setField('fullName', event.target.value)} />

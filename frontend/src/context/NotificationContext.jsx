@@ -17,8 +17,9 @@ export function NotificationProvider({ children }) {
       return
     }
     const result = await notificationService.listNotifications({ limit: 8 })
+    const unread = await notificationService.listNotifications({ unread: true, limit: 1 })
     setItems(result.data || [])
-    setUnreadCount(result.meta?.unreadCount || 0)
+    setUnreadCount(unread.meta?.total ?? (result.data || []).filter((item) => !item.isRead).length)
   }
 
   useEffect(() => {
@@ -27,9 +28,10 @@ export function NotificationProvider({ children }) {
       try {
         if (!user) return
         const result = await notificationService.listNotifications({ limit: 8 })
+        const unread = await notificationService.listNotifications({ unread: true, limit: 1 })
         if (!active) return
         setItems(result.data || [])
-        setUnreadCount(result.meta?.unreadCount || 0)
+        setUnreadCount(unread.meta?.total ?? (result.data || []).filter((item) => !item.isRead).length)
       } catch {
         if (active) {
           setItems([])

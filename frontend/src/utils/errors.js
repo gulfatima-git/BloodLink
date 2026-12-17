@@ -12,7 +12,9 @@ export function apiError(status, message, errors) {
 }
 
 export function getErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
-  if (error?.response?.data?.message) return error.response.data.message
+  const body = error?.response?.data
+  if (body?.error?.message) return body.error.message
+  if (body?.message) return body.message
   if (error?.code === 'ECONNABORTED') {
     return 'The request timed out. Check that the API is running.'
   }
@@ -23,6 +25,10 @@ export function getErrorMessage(error, fallback = 'Something went wrong. Please 
 }
 
 export function getFieldErrors(error) {
+  const details = error?.response?.data?.error?.details
+  if (Array.isArray(details)) {
+    return Object.fromEntries(details.filter((item) => item?.path).map((item) => [item.path, item.message]))
+  }
   const errors = error?.response?.data?.errors
   if (!errors || typeof errors !== 'object') return {}
   return errors

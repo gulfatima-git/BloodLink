@@ -62,6 +62,7 @@ export function AuthProvider({ children }) {
 
   async function register(payload) {
     const result = await authService.register(payload)
+    if (!getSession()?.token) return null
     setUser(result.data.user)
     return result.data.user
   }

@@ -5,7 +5,6 @@ import { PaginationBar } from '@/components/common/PaginationBar'
 import { StatusBadge, UrgencyBadge } from '@/components/common/StatusBadge'
 import { EmptyState, QueryState } from '@/components/common/StateViews'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { BLOOD_GROUPS } from '@/constants/bloodGroups'
@@ -25,11 +24,11 @@ const STATUSES = [
 ]
 
 export function HospitalRequestsPage() {
-  const [filters, setFilters] = useState({ q: '', status: 'all', urgency: 'all', bloodGroup: 'all', page: 1 })
+  const [filters, setFilters] = useState({ status: 'all', urgency: 'all', bloodGroup: 'all', page: 1 })
   const loader = useCallback(
     () =>
       requestService.listRequests({
-        q: filters.q || undefined,
+        scope: 'mine',
         status: filters.status === 'all' ? undefined : filters.status,
         urgency: filters.urgency === 'all' ? undefined : filters.urgency,
         bloodGroup: filters.bloodGroup === 'all' ? undefined : filters.bloodGroup,
@@ -56,8 +55,7 @@ export function HospitalRequestsPage() {
           </Button>
         }
       />
-      <div className="mb-4 grid gap-3 md:grid-cols-4">
-        <Input aria-label="Search requests" placeholder="Search area, group, or note" value={filters.q} onChange={(event) => update({ q: event.target.value })} />
+      <div className="mb-4 grid gap-3 md:grid-cols-3">
         <Select value={filters.status} onValueChange={(value) => update({ status: value })}>
           <SelectTrigger aria-label="Filter by status"><SelectValue /></SelectTrigger>
           <SelectContent>

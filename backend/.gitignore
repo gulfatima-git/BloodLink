@@ -1,0 +1,9 @@
+node_modules/
+coverage/
+backups/
+.env
+.env.*
+!.env.example
+
+# Generated FR-15 benchmark artifacts. Use git add -f for a chosen summary.
+scripts/performance/results/

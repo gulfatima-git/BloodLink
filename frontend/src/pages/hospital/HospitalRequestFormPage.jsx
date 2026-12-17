@@ -9,7 +9,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/context/AuthContext'
 import { BLOOD_GROUPS } from '@/constants/bloodGroups'
 import { URGENCY_LEVELS } from '@/constants/urgency'
@@ -82,28 +81,34 @@ export function HospitalRequestFormPage() {
     }
   }, [editing, requestId])
 
-  async function save(publish) {
+  async function save(event) {
+    event.preventDefault()
     const location = locationForArea(form.city, form.area)
     const payload = {
-      ...form,
+      bloodGroup: form.bloodGroup,
       units: Number(form.units),
+      urgency: form.urgency,
+      city: form.city,
       location,
       expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : '',
     }
-    const nextErrors = validateBloodRequest(payload, { publishing: publish })
+    const nextErrors = validateBloodRequest({ ...payload, area: form.area, notes: '' }, { publishing: true })
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
-    if (publish && !approved) {
+    if (!editing && !approved) {
       toast.error('This hospital cannot publish until an administrator approves it.')
       return
     }
-    setPending(publish ? 'publish' : 'draft')
+    setPending('save')
     try {
-      const body = { ...payload, status: publish ? 'open' : storedStatus === 'open' ? 'open' : 'draft' }
       const result = editing
-        ? await requestService.updateRequest(requestId, body)
-        : await requestService.createRequest(body)
-      toast.success(result.message || (publish ? 'Request published' : 'Draft saved'))
+        ? await requestService.updateRequest(requestId, {
+            units: payload.units,
+            urgency: payload.urgency,
+            expiresAt: payload.expiresAt,
+          })
+        : await requestService.createRequest(payload)
+      toast.success(editing ? 'Request updated' : 'Request published')
       navigate(`/hospital/requests/${result.data.id}`)
     } catch (saveError) {
       setErrors(getFieldErrors(saveError))
@@ -127,7 +132,7 @@ export function HospitalRequestFormPage() {
       />
       {!approved ? (
         <p className="mb-4 rounded-lg border border-amber-700/30 bg-amber-500/10 p-3 text-sm" role="status">
-          Approval is pending. You can save a draft. Publish stays disabled until the hospital is approved.
+          Approval is pending. Publishing stays disabled until the hospital is approved.
         </p>
       ) : null}
       <QueryState status={status} error={error} onRetry={() => window.location.reload()}>
@@ -135,10 +140,7 @@ export function HospitalRequestFormPage() {
           <CardContent className="p-5">
             <form
               className="space-y-4"
-              onSubmit={(event) => {
-                event.preventDefault()
-                save(false)
-              }}
+              onSubmit={save}
               noValidate
             >
               <div className="grid gap-4 sm:grid-cols-3">
@@ -167,19 +169,13 @@ export function HospitalRequestFormPage() {
               <FormField label="Expiry" htmlFor="expiresAt" error={errors.expiresAt} required hint="Must be in the future before publishing, and within 30 days.">
                 <Input id="expiresAt" type="datetime-local" value={form.expiresAt} aria-invalid={Boolean(errors.expiresAt)} onChange={(event) => setForm({ ...form, expiresAt: event.target.value })} />
               </FormField>
-              <LocationFields city={form.city} area={form.area} errors={errors} onChange={(next) => setForm((current) => ({ ...current, ...next }))} />
-              <FormField label="Note" htmlFor="notes" error={errors.notes} hint="Synthetic context only. No patient identifiers.">
-                <Textarea id="notes" value={form.notes} maxLength={300} aria-invalid={Boolean(errors.notes)} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
-              </FormField>
+              {editing ? null : (
+                <LocationFields city={form.city} area={form.area} errors={errors} onChange={(next) => setForm((current) => ({ ...current, ...next }))} />
+              )}
               <div className="flex flex-wrap gap-2">
-                <Button type="submit" variant="outline" disabled={pending !== ''}>
-                  {pending === 'draft' ? 'Saving…' : storedStatus === 'open' ? 'Save changes' : 'Save draft'}
+                <Button type="submit" disabled={pending !== '' || (!editing && !approved)}>
+                  {pending === 'save' ? 'Saving…' : editing ? 'Save changes' : 'Publish request'}
                 </Button>
-                {storedStatus === 'open' ? null : (
-                  <Button type="button" disabled={pending !== '' || !approved} onClick={() => save(true)}>
-                    {pending === 'publish' ? 'Publishing…' : 'Publish request'}
-                  </Button>
-                )}
               </div>
               {storedStatus === 'open' ? (
                 <p className="text-xs text-muted-foreground">Blood group stays locked after publishing. Use cancel on the detail page to close the request.</p>

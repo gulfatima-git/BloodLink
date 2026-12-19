@@ -2,7 +2,8 @@ import { Routes, Route } from 'react-router-dom'
 import { AppShell } from '@/layouts/AppShell'
 import { ProtectedRoute, GuestRoute } from '@/routes/guards'
 import { HomePage } from '@/pages/HomePage'
-import { LoginPage } from '@/pages/auth/LoginPage'
+import { LoginChooserPage } from '@/pages/auth/LoginChooserPage'
+import { RoleLoginPage } from '@/pages/auth/RoleLoginPage'
 import { DonorRegisterPage } from '@/pages/auth/DonorRegisterPage'
 import { HospitalRegisterPage } from '@/pages/auth/HospitalRegisterPage'
 import { DonorDashboardPage } from '@/pages/donor/DonorDashboardPage'
@@ -32,7 +33,8 @@ export default function App() {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route element={<GuestRoute />}>
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login" element={<LoginChooserPage />} />
+        <Route path="/login/:portal" element={<RoleLoginPage />} />
         <Route path="/register/donor" element={<DonorRegisterPage />} />
         <Route path="/register/hospital" element={<HospitalRegisterPage />} />
       </Route>

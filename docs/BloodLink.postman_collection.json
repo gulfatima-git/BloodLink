@@ -2363,6 +2363,112 @@
             "description": "Admin-only donor metadata. Phone, location, and linked account ID are omitted."
           },
           "response": []
+        },
+        {
+          "name": "Expire overdue requests (admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/requests/expire-overdue",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "requests",
+                "expire-overdue"
+              ]
+            },
+            "description": "Caller: Admin. API owner: Member 3.\n\nStores the expired transition, system history entry, audit event and notifications for up to 100 overdue open or matched requests. Reads already treat them as expired."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Donor history",
+      "item": [
+        {
+          "name": "My responses (donor)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/responses/me?page=1&limit=20&sort=-updatedAt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "responses",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "sort",
+                  "value": "-updatedAt"
+                }
+              ]
+            },
+            "description": "Caller: Donor. API owner: Member 3.\n\nThe caller's own responses with a request summary. Optional status filter: accepted, declined, withdrawn or confirmed (a donation was recorded). Sort by updatedAt."
+          },
+          "response": []
+        },
+        {
+          "name": "My donations (donor)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/donations/me?page=1&limit=20&sort=-confirmedAt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "donations",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "sort",
+                  "value": "-confirmedAt"
+                }
+              ]
+            },
+            "description": "Caller: Donor. API owner: Member 3.\n\nConfirmed donations recorded by hospitals for the caller. Sort by confirmedAt. Staff user IDs are not returned."
+          },
+          "response": []
         }
       ]
     }

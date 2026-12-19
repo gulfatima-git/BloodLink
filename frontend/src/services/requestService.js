@@ -24,6 +24,9 @@ function presentRequest(request) {
     status: effectiveRequestStatus(request),
     area: request.area || '',
     notes: request.notes || '',
+    myResponse: request.myResponse
+      ? { ...request.myResponse, status: request.myResponse.confirmed ? 'confirmed' : request.myResponse.status }
+      : request.myResponse ?? null,
   }
 }
 
@@ -76,7 +79,10 @@ export async function updateRequest(requestId, payload) {
 
 export function cancelRequest(requestId, note) {
   if (useMockData()) return mock.cancelRequest(requestId, note)
-  return unwrap(api.patch(`/requests/${requestId}`, { status: 'cancelled' })).then((result) => ({
+  const body = { status: 'cancelled' }
+  const trimmed = typeof note === 'string' ? note.trim() : ''
+  if (trimmed) body.note = trimmed
+  return unwrap(api.patch(`/requests/${requestId}`, body)).then((result) => ({
     ...result,
     data: presentRequest(result.data),
   }))

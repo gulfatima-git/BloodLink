@@ -17,7 +17,8 @@
     "perf:explain": "node scripts/performance/explainBenchmark.js",
     "indexes:create": "node scripts/createIndexes.js",
     "seed": "node scripts/seed.js",
-    "seed:reset": "node scripts/seed.js --reset"
+    "seed:reset": "node scripts/seed.js --reset",
+    "requests:expire": "node scripts/expireRequests.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

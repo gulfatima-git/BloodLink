@@ -1,64 +1,61 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
+import { usePolling } from '@/hooks/usePolling'
 import * as notificationService from '@/services/notificationService'
 
 const NotificationContext = createContext(null)
-const POLL_MS = 45000
+// Controlled polling (WBS Role 3 step 17). Pauses while the tab is hidden.
+const POLL_MS = 20000
 
 export function NotificationProvider({ children }) {
   const { user } = useAuth()
   const [items, setItems] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
 
-  async function refresh() {
+  const load = useCallback(async () => {
     if (!user) {
       setItems([])
       setUnreadCount(0)
       return
     }
     const result = await notificationService.listNotifications({ limit: 8 })
-    const unread = await notificationService.listNotifications({ unread: true, limit: 1 })
-    setItems(result.data || [])
-    setUnreadCount(unread.meta?.total ?? (result.data || []).filter((item) => !item.isRead).length)
-  }
+    const data = result.data || []
+    setItems(data)
+    // The API returns meta.unreadCount with every page, so one call refreshes the badge.
+    if (Number.isInteger(result.meta?.unreadCount)) {
+      setUnreadCount(result.meta.unreadCount)
+    } else {
+      const unread = await notificationService.listNotifications({ unread: true, limit: 1 })
+      setUnreadCount(unread.meta?.total ?? data.filter((item) => !item.isRead).length)
+    }
+  }, [user])
+
+  const poll = useCallback(async () => {
+    try {
+      await load()
+    } catch {
+      // Keep the last inbox on screen; the next poll retries.
+    }
+  }, [load])
 
   useEffect(() => {
-    let active = true
-    async function load() {
-      try {
-        if (!user) return
-        const result = await notificationService.listNotifications({ limit: 8 })
-        const unread = await notificationService.listNotifications({ unread: true, limit: 1 })
-        if (!active) return
-        setItems(result.data || [])
-        setUnreadCount(unread.meta?.total ?? (result.data || []).filter((item) => !item.isRead).length)
-      } catch {
-        if (active) {
-          setItems([])
-          setUnreadCount(0)
-        }
-      }
-    }
-    load()
-    const timer = window.setInterval(load, POLL_MS)
-    return () => {
-      active = false
-      window.clearInterval(timer)
-    }
-  }, [user?.id])
+    poll()
+  }, [poll])
+
+  usePolling(poll, POLL_MS, Boolean(user))
 
   async function markRead(id) {
     await notificationService.markNotificationRead(id)
-    await refresh()
+    await load()
   }
 
   async function markAllRead() {
     await notificationService.markAllNotificationsRead(items)
-    await refresh()
+    await load()
   }
 
   return (
-    <NotificationContext.Provider value={{ items, unreadCount, refresh, markRead, markAllRead }}>
+    <NotificationContext.Provider value={{ items, unreadCount, refresh: load, markRead, markAllRead }}>
       {children}
     </NotificationContext.Provider>
   )

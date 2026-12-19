@@ -17,11 +17,10 @@ export async function listNotifications(params = {}) {
     delete mockParams.unread
     return mock.listNotifications(mockParams)
   }
-  const query = { ...params }
-  if (params.unreadOnly != null) {
-    query.unread = params.unreadOnly
-    delete query.unreadOnly
-  }
+  const query = {}
+  for (const key of ['page', 'limit', 'sort']) if (params[key] != null) query[key] = params[key]
+  const unread = params.unread ?? params.unreadOnly
+  if (unread != null) query.unread = unread
   const result = await unwrap(api.get('/notifications', { params: query }))
   return { ...result, data: (result.data || []).map(presentNotification) }
 }

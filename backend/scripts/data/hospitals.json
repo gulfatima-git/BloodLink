@@ -12,7 +12,7 @@
       ],
       "type": "Point"
     },
-    "name": "Karachi Umeed Markazi Hospital 01 (Synthetic)",
+    "name": "Aga Khan University Hospital",
     "staffUserIds": [
       "fdf03d0fe39da7013ab8cf34"
     ],
@@ -31,7 +31,7 @@
       ],
       "type": "Point"
     },
-    "name": "Karachi Roshan Sehat Medical Centre 02 (Synthetic)",
+    "name": "Jinnah Postgraduate Medical Centre",
     "staffUserIds": [
       "706962135c821190c673cf1f"
     ],
@@ -50,7 +50,7 @@
       ],
       "type": "Point"
     },
-    "name": "Karachi Nai Zindagi General Hospital 03 (Synthetic)",
+    "name": "Dr. Ruth K. M. Pfau Civil Hospital Karachi",
     "staffUserIds": [
       "e03ed9c234fc92ce08b6e779"
     ],
@@ -69,7 +69,7 @@
       ],
       "type": "Point"
     },
-    "name": "Hyderabad Mehran Sehat Hospital 04 (Synthetic)",
+    "name": "Liaquat University Hospital Hyderabad",
     "staffUserIds": [
       "17e7ae52bb7358469e7d5bf6"
     ],
@@ -88,7 +88,7 @@
       ],
       "type": "Point"
     },
-    "name": "Sukkur Sukoon Community Hospital 05 (Synthetic)",
+    "name": "Ghulam Muhammad Mahar Medical College Teaching Hospital",
     "staffUserIds": [
       "d7dadf7641e2b6e55b6495f9"
     ],
@@ -107,7 +107,7 @@
       ],
       "type": "Point"
     },
-    "name": "Lahore Umeed Markazi Hospital 06 (Synthetic)",
+    "name": "Mayo Hospital",
     "staffUserIds": [
       "d2f508fa46ffe07cb5098bc3"
     ],
@@ -126,7 +126,7 @@
       ],
       "type": "Point"
     },
-    "name": "Lahore Roshan Sehat Medical Centre 07 (Synthetic)",
+    "name": "Services Hospital",
     "staffUserIds": [
       "641fd8c75ca84a321bbb9d6d"
     ],
@@ -145,7 +145,7 @@
       ],
       "type": "Point"
     },
-    "name": "Lahore Nai Zindagi General Hospital 08 (Synthetic)",
+    "name": "Jinnah Hospital Lahore",
     "staffUserIds": [
       "fa6801943e2b876f1ccd770a"
     ],
@@ -164,7 +164,7 @@
       ],
       "type": "Point"
     },
-    "name": "Multan Mehran Sehat Hospital 09 (Synthetic)",
+    "name": "Nishtar Hospital",
     "staffUserIds": [
       "44868134f42699e2fcf9a09b"
     ],
@@ -183,7 +183,7 @@
       ],
       "type": "Point"
     },
-    "name": "Bahawalpur Sukoon Community Hospital 10 (Synthetic)",
+    "name": "Bahawal Victoria Hospital",
     "staffUserIds": [
       "8bded37ca063c654151adf95"
     ],
@@ -202,7 +202,7 @@
       ],
       "type": "Point"
     },
-    "name": "Islamabad Umeed Markazi Hospital 11 (Synthetic)",
+    "name": "Pakistan Institute of Medical Sciences",
     "staffUserIds": [
       "b227221c119451bd16fce29f"
     ],
@@ -221,7 +221,7 @@
       ],
       "type": "Point"
     },
-    "name": "Islamabad Roshan Sehat Medical Centre 12 (Synthetic)",
+    "name": "Shifa International Hospital Islamabad",
     "staffUserIds": [
       "b2744f29403e24f3e71de1bc"
     ],
@@ -240,7 +240,7 @@
       ],
       "type": "Point"
     },
-    "name": "Islamabad Nai Zindagi General Hospital 13 (Synthetic)",
+    "name": "Federal Government Services Hospital (Polyclinic)",
     "staffUserIds": [
       "aec191ce8f2adea8f9e98af2"
     ],
@@ -259,7 +259,7 @@
       ],
       "type": "Point"
     },
-    "name": "Rawalpindi Mehran Sehat Hospital 14 (Synthetic)",
+    "name": "Holy Family Hospital",
     "staffUserIds": [
       "08d5aaf6b4938679744ba807"
     ],
@@ -278,7 +278,7 @@
       ],
       "type": "Point"
     },
-    "name": "Abbottabad Sukoon Community Hospital 15 (Synthetic)",
+    "name": "Ayub Teaching Hospital",
     "staffUserIds": [
       "faeab6a0d633cee658a816a9"
     ],
@@ -297,7 +297,7 @@
       ],
       "type": "Point"
     },
-    "name": "Faisalabad Umeed Markazi Hospital 16 (Synthetic)",
+    "name": "Allied Hospital",
     "staffUserIds": [
       "8f1be5ea4e6ef6064ec26f47"
     ],
@@ -316,7 +316,7 @@
       ],
       "type": "Point"
     },
-    "name": "Faisalabad Roshan Sehat Medical Centre 17 (Synthetic)",
+    "name": "DHQ Hospital Faisalabad",
     "staffUserIds": [
       "a14c408d36468481a9639b6d"
     ],
@@ -335,7 +335,7 @@
       ],
       "type": "Point"
     },
-    "name": "Faisalabad Nai Zindagi General Hospital 18 (Synthetic)",
+    "name": "Aziz Fatimah Hospital",
     "staffUserIds": [
       "d05a5232db4346def68ab182"
     ],
@@ -354,7 +354,7 @@
       ],
       "type": "Point"
     },
-    "name": "Mardan Mehran Sehat Hospital 19 (Synthetic)",
+    "name": "Mardan Medical Complex",
     "staffUserIds": [
       "c7569cdb219a7eccba67725b"
     ],
@@ -373,7 +373,7 @@
       ],
       "type": "Point"
     },
-    "name": "Turbat Sukoon Community Hospital 20 (Synthetic)",
+    "name": "Teaching Hospital Kech",
     "staffUserIds": [
       "2e3d7af561851b08f6821ff3"
     ],
@@ -392,7 +392,7 @@
       ],
       "type": "Point"
     },
-    "name": "Peshawar Umeed Markazi Hospital 21 (Synthetic)",
+    "name": "Lady Reading Hospital",
     "staffUserIds": [
       "dc7d185a45f8a7d0ed7847cc"
     ],
@@ -411,7 +411,7 @@
       ],
       "type": "Point"
     },
-    "name": "Peshawar Roshan Sehat Medical Centre 22 (Synthetic)",
+    "name": "Khyber Teaching Hospital",
     "staffUserIds": [
       "cbaf8848aa794525056b0306"
     ],
@@ -430,7 +430,7 @@
       ],
       "type": "Point"
     },
-    "name": "Peshawar Nai Zindagi General Hospital 23 (Synthetic)",
+    "name": "Hayatabad Medical Complex",
     "staffUserIds": [
       "27ef767ab1987cccef00c482"
     ],
@@ -449,7 +449,7 @@
       ],
       "type": "Point"
     },
-    "name": "Gilgit Mehran Sehat Hospital 24 (Synthetic)",
+    "name": "DHQ Hospital Gilgit",
     "staffUserIds": [
       "aa2337cd13f2fcf25846cd92"
     ],
@@ -468,7 +468,7 @@
       ],
       "type": "Point"
     },
-    "name": "Skardu Sukoon Community Hospital 25 (Synthetic)",
+    "name": "Regional Headquarters Hospital Skardu",
     "staffUserIds": [
       "1a3e4838043fc3497b92f2b7"
     ],
@@ -487,7 +487,7 @@
       ],
       "type": "Point"
     },
-    "name": "Quetta Umeed Markazi Hospital 26 (Synthetic)",
+    "name": "Sandeman Provincial Hospital",
     "staffUserIds": [
       "5dec3b420154e560933d107a"
     ],
@@ -506,7 +506,7 @@
       ],
       "type": "Point"
     },
-    "name": "Quetta Roshan Sehat Medical Centre 27 (Synthetic)",
+    "name": "Bolan Medical Complex Hospital",
     "staffUserIds": [
       "9959f1495927288b9164e586"
     ],
@@ -525,7 +525,7 @@
       ],
       "type": "Point"
     },
-    "name": "Quetta Nai Zindagi General Hospital 28 (Synthetic)",
+    "name": "Sheikh Khalifa Bin Zayed Hospital",
     "staffUserIds": [
       "52bc2b5069229a8750830f6a"
     ],
@@ -544,7 +544,7 @@
       ],
       "type": "Point"
     },
-    "name": "Muzaffarabad Mehran Sehat Hospital 29 (Synthetic)",
+    "name": "Abbas Institute of Medical Sciences",
     "staffUserIds": [
       "875bb858708ea1f0d787b65d"
     ],
@@ -563,7 +563,7 @@
       ],
       "type": "Point"
     },
-    "name": "Gwadar Sukoon Community Hospital 30 (Synthetic)",
+    "name": "Pak-China Friendship Hospital",
     "staffUserIds": [
       "fb3a2bbed3c227670fd33c18"
     ],
@@ -582,7 +582,7 @@
       ],
       "type": "Point"
     },
-    "name": "Hyderabad Umeed Markazi Hospital 31 (Synthetic)",
+    "name": "Isra University Hospital",
     "staffUserIds": [
       "95a47839a03821968b3ba3d2"
     ],
@@ -601,7 +601,7 @@
       ],
       "type": "Point"
     },
-    "name": "Sukkur Roshan Sehat Medical Centre 32 (Synthetic)",
+    "name": "NICVD Sukkur",
     "staffUserIds": [
       "2e3363c51848dd63d3a89ace"
     ],
@@ -620,7 +620,7 @@
       ],
       "type": "Point"
     },
-    "name": "Multan Nai Zindagi General Hospital 33 (Synthetic)",
+    "name": "Combined Military Hospital Multan",
     "staffUserIds": [
       "4029469cf7208da2e9fdd768"
     ],
@@ -639,7 +639,7 @@
       ],
       "type": "Point"
     },
-    "name": "Bahawalpur Mehran Sehat Hospital 34 (Synthetic)",
+    "name": "Combined Military Hospital Bahawalpur",
     "staffUserIds": [
       "897c6330825a56f93185e753"
     ],
@@ -658,7 +658,7 @@
       ],
       "type": "Point"
     },
-    "name": "Rawalpindi Sukoon Community Hospital 35 (Synthetic)",
+    "name": "Benazir Bhutto Hospital",
     "staffUserIds": [
       "3fe9608830f31daf5189fae9"
     ],
@@ -677,7 +677,7 @@
       ],
       "type": "Point"
     },
-    "name": "Abbottabad Umeed Markazi Hospital 36 (Synthetic)",
+    "name": "Combined Military Hospital Abbottabad",
     "staffUserIds": [
       "33ed3f0b1fa263573970a768"
     ],
@@ -696,7 +696,7 @@
       ],
       "type": "Point"
     },
-    "name": "Gilgit Roshan Sehat Medical Centre 37 (Synthetic)",
+    "name": "Aga Khan Medical Centre Gilgit",
     "staffUserIds": [
       "e90ca4bc95c2877062a1eea1"
     ],
@@ -715,7 +715,7 @@
       ],
       "type": "Point"
     },
-    "name": "Muzaffarabad Nai Zindagi General Hospital 38 (Synthetic)",
+    "name": "Combined Military Hospital Muzaffarabad",
     "staffUserIds": [
       "cf65346330aa6d5cd743ba0c"
     ],
@@ -734,7 +734,7 @@
       ],
       "type": "Point"
     },
-    "name": "Karachi Mehran Sehat Hospital 39 (Synthetic)",
+    "name": "Liaquat National Hospital",
     "staffUserIds": [
       "ce1e3317eb4c604b95386413"
     ],
@@ -753,7 +753,7 @@
       ],
       "type": "Point"
     },
-    "name": "Lahore Sukoon Community Hospital 40 (Synthetic)",
+    "name": "Lahore General Hospital",
     "staffUserIds": [
       "72790ea23a33e77e8ffc824b"
     ],
@@ -772,7 +772,7 @@
       ],
       "type": "Point"
     },
-    "name": "Islamabad Umeed Markazi Hospital 41 (Synthetic)",
+    "name": "Maroof International Hospital",
     "staffUserIds": [
       "7aaec0fa63bc4f237de5bfb9"
     ],
@@ -791,7 +791,7 @@
       ],
       "type": "Point"
     },
-    "name": "Faisalabad Roshan Sehat Medical Centre 42 (Synthetic)",
+    "name": "Shifa International Hospital Faisalabad",
     "staffUserIds": [
       "bc9b2b7911bedf6b19b0b6c3"
     ],
@@ -810,7 +810,7 @@
       ],
       "type": "Point"
     },
-    "name": "Peshawar Nai Zindagi General Hospital 43 (Synthetic)",
+    "name": "Rehman Medical Institute",
     "staffUserIds": [
       "4b55bad043af53d7c5f1c64b"
     ],
@@ -829,7 +829,7 @@
       ],
       "type": "Point"
     },
-    "name": "Quetta Mehran Sehat Hospital 44 (Synthetic)",
+    "name": "Combined Military Hospital Quetta",
     "staffUserIds": [
       "ce08a294c9cd0cd4777f1fed"
     ],
@@ -848,7 +848,7 @@
       ],
       "type": "Point"
     },
-    "name": "Hyderabad Sukoon Community Hospital 45 (Synthetic)",
+    "name": "St. Elizabeth’s Hospital",
     "staffUserIds": [
       "894200e7699b67a6277e7fbd"
     ],
@@ -867,7 +867,7 @@
       ],
       "type": "Point"
     },
-    "name": "Sukkur Umeed Markazi Hospital 46 (Synthetic)",
+    "name": "SIUT Chablani Medical Centre",
     "staffUserIds": [
       "5dc1b39e7fdf310a3b6d5345"
     ],
@@ -886,7 +886,7 @@
       ],
       "type": "Point"
     },
-    "name": "Multan Roshan Sehat Medical Centre 47 (Synthetic)",
+    "name": "South Punjab Hospital",
     "staffUserIds": [
       "28f441d4e4c7ce35ba9b4894"
     ],
@@ -905,7 +905,7 @@
       ],
       "type": "Point"
     },
-    "name": "Bahawalpur Nai Zindagi General Hospital 48 (Synthetic)",
+    "name": "New Civil Hospital Bahawalpur",
     "staffUserIds": [
       "e4ce9410118a3171b1576f20"
     ],
@@ -924,7 +924,7 @@
       ],
       "type": "Point"
     },
-    "name": "Rawalpindi Mehran Sehat Hospital 49 (Synthetic)",
+    "name": "Combined Military Hospital Rawalpindi",
     "staffUserIds": [
       "68ff22a36c969807a81eda5c"
     ],
@@ -943,7 +943,7 @@
       ],
       "type": "Point"
     },
-    "name": "Abbottabad Sukoon Community Hospital 50 (Synthetic)",
+    "name": "DHQ Hospital Abbottabad",
     "staffUserIds": [
       "56e9c5cd57f37e2cb1fb42e0"
     ],

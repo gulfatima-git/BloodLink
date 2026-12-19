@@ -1,8 +1,8 @@
 # BloodLink dataset
 
-**SYNTHETIC DATA ONLY.** All names, accounts, phone values, and events are fictional. Donor points are area-level fixtures. Never use real patient, donor, or hospital records in this demo.
+**SYNTHETIC DATA ONLY.** Person names, accounts, phone values, and events are synthetic. Donor points are area-level fixtures. Never use real patient, donor, or hospital records in this demo.
 
-The 50 fictional hospitals use Pakistani-style names and are located in 18 Pakistani cities. User names come from the Pakistani Faker locale, donor phone fixtures use a synthetic +92 pattern, and sample notifications are written in English.
+The hospital fixtures use 50 real facility names across 18 Pakistani cities. Facility coordinates, staff accounts, approval states and blood requests are demo data. The fixtures do not represent hospital participation or live blood needs. User names come from the Pakistani Faker locale, donor phone fixtures use a synthetic +92 pattern, and sample notifications are written in English.
 
 ## Generate and seed
 

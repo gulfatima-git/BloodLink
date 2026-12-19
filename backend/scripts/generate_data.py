@@ -50,13 +50,95 @@ DONOR_CITIES = {
     **CITIES,
     **{city: (*ADDITIONAL_HOSPITAL_CITIES[city], 25) for city in NEW_DONOR_CITIES},
 }
-HOSPITAL_NAMES = (
-    "Umeed Markazi Hospital",
-    "Roshan Sehat Medical Centre",
-    "Nai Zindagi General Hospital",
-    "Mehran Sehat Hospital",
-    "Sukoon Community Hospital",
-)
+# Real facility names. Accounts, locations and workflow events are demo fixtures.
+HOSPITAL_NAMES = {
+    "Abbottabad": (
+        "Ayub Teaching Hospital",
+        "Combined Military Hospital Abbottabad",
+        "DHQ Hospital Abbottabad",
+    ),
+    "Bahawalpur": (
+        "Bahawal Victoria Hospital",
+        "Combined Military Hospital Bahawalpur",
+        "New Civil Hospital Bahawalpur",
+    ),
+    "Faisalabad": (
+        "Allied Hospital",
+        "DHQ Hospital Faisalabad",
+        "Aziz Fatimah Hospital",
+        "Shifa International Hospital Faisalabad",
+    ),
+    "Gilgit": (
+        "DHQ Hospital Gilgit",
+        "Aga Khan Medical Centre Gilgit",
+    ),
+    "Gwadar": (
+        "Pak-China Friendship Hospital",
+    ),
+    "Hyderabad": (
+        "Liaquat University Hospital Hyderabad",
+        "Isra University Hospital",
+        "St. Elizabeth’s Hospital",
+    ),
+    "Islamabad": (
+        "Pakistan Institute of Medical Sciences",
+        "Shifa International Hospital Islamabad",
+        "Federal Government Services Hospital (Polyclinic)",
+        "Maroof International Hospital",
+    ),
+    "Karachi": (
+        "Aga Khan University Hospital",
+        "Jinnah Postgraduate Medical Centre",
+        "Dr. Ruth K. M. Pfau Civil Hospital Karachi",
+        "Liaquat National Hospital",
+    ),
+    "Lahore": (
+        "Mayo Hospital",
+        "Services Hospital",
+        "Jinnah Hospital Lahore",
+        "Lahore General Hospital",
+    ),
+    "Mardan": (
+        "Mardan Medical Complex",
+    ),
+    "Multan": (
+        "Nishtar Hospital",
+        "Combined Military Hospital Multan",
+        "South Punjab Hospital",
+    ),
+    "Muzaffarabad": (
+        "Abbas Institute of Medical Sciences",
+        "Combined Military Hospital Muzaffarabad",
+    ),
+    "Peshawar": (
+        "Lady Reading Hospital",
+        "Khyber Teaching Hospital",
+        "Hayatabad Medical Complex",
+        "Rehman Medical Institute",
+    ),
+    "Quetta": (
+        "Sandeman Provincial Hospital",
+        "Bolan Medical Complex Hospital",
+        "Sheikh Khalifa Bin Zayed Hospital",
+        "Combined Military Hospital Quetta",
+    ),
+    "Rawalpindi": (
+        "Holy Family Hospital",
+        "Benazir Bhutto Hospital",
+        "Combined Military Hospital Rawalpindi",
+    ),
+    "Skardu": (
+        "Regional Headquarters Hospital Skardu",
+    ),
+    "Sukkur": (
+        "Ghulam Muhammad Mahar Medical College Teaching Hospital",
+        "NICVD Sukkur",
+        "SIUT Chablani Medical Centre",
+    ),
+    "Turbat": (
+        "Teaching Hospital Kech",
+    ),
+}
 BLOOD_GROUPS = ("O+", "B+", "A+", "AB+", "O-", "B-", "A-", "AB-")
 # Illustrative skew for testing. These weights are not clinical statistics.
 BLOOD_GROUP_WEIGHTS = (33, 31, 23, 6, 3, 2, 1.5, 0.5)
@@ -145,6 +227,7 @@ def generate_people(fake, as_of):
             hospital_cities[index] = next(additional)
     hospital_cities.extend(NEW_DONOR_CITIES)
     hospital_cities.extend(list(DONOR_CITIES)[:12])
+    names_by_city = {city: iter(names) for city, names in HOSPITAL_NAMES.items()}
     for index, city in enumerate(hospital_cities):
         position = index % 5
         approval = "approved" if city == "Gwadar" or 30 <= index < 38 or position < 3 else (
@@ -167,7 +250,7 @@ def generate_people(fake, as_of):
             location = point(lng, lat + degrees(10 / EARTH_RADIUS_KM))
         hospitals.append(record(
             "hospitals", index, created, staffUserIds=[staff["_id"]], city=city,
-            name=f"{city} {HOSPITAL_NAMES[position]} {index + 1:02} (Synthetic)",
+            name=next(names_by_city[city]),
             contactEmail=f"facility{index + 1:02}@example.test", approvalStatus=approval,
             location=location,
         ))

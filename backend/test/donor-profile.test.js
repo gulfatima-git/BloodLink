@@ -164,3 +164,22 @@ test('public summary omits phone and shows only an opted-in approximate point', 
     approximateLocation: { type: 'Point', coordinates: [67, 24.86] },
   });
 });
+
+test('donor can update the account display name without editing other profile fields', async () => {
+  const update = jest.spyOn(User, 'updateOne').mockResolvedValue({ matchedCount: 1 });
+  try {
+    const { body } = await request(app)
+      .patch('/api/v1/donors/me')
+      .set('Authorization', token('donor'))
+      .send({ fullName: 'Updated Demo Name' })
+      .expect(200);
+    expect(body.data.fullName).toBe('Updated Demo Name');
+    expect(update).toHaveBeenCalledWith(
+      { _id: ownerId, role: 'donor', accountStatus: 'active' },
+      { $set: { name: 'Updated Demo Name' } },
+      { session },
+    );
+  } finally {
+    update.mockRestore();
+  }
+});

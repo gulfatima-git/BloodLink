@@ -31,10 +31,13 @@ export const profileLocationSchema = z.strictObject({
     ),
 });
 
+const fullName = z.string().trim().min(1).max(120).optional();
+
 export const registerSchema = z.discriminatedUnion('role', [
   z.strictObject({
     email,
     password: strongPassword,
+    fullName,
     role: z.literal('donor'),
     donorProfile: z.strictObject({
       bloodGroup: z.enum(BLOOD_GROUPS),
@@ -46,6 +49,7 @@ export const registerSchema = z.discriminatedUnion('role', [
   z.strictObject({
     email,
     password: strongPassword,
+    fullName,
     role: z.literal('hospital'),
     hospitalProfile: z.strictObject({
       name: z.string().trim().min(1).max(150),

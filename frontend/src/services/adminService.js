@@ -51,6 +51,6 @@ export const listUsers = async () =>
 export const setUserStatus = (id, status) =>
   useMockData() ? mock.setUserStatus(id, status) : unwrap(api.patch(`/admin/users/${id}/status`, { accountStatus: status }))
 export const setRequestHidden = (id, hidden) =>
-  useMockData() ? mock.setRequestHidden(id, hidden) : missing('Hiding requests', 'PATCH /admin/requests/:id/visibility')()
+  useMockData() ? mock.setRequestHidden(id, hidden) : unwrap(api.patch(`/admin/requests/${id}/visibility`, { hidden }))
 export const listAuditLogs = async () =>
   useMockData() ? mock.listAuditLogs() : { data: await fetchPages('/admin/audit-logs', {}, Infinity), meta: null }

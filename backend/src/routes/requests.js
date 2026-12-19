@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { Router } from 'express';
 import { asyncHandler } from '../middleware/async-handler.js';
 import {
@@ -14,6 +15,7 @@ import {
   getRequest,
   listRequests,
   loadRequestHospitalId,
+  setRequestVisibility,
   updateRequest,
 } from '../services/requestService.js';
 import {
@@ -126,9 +128,9 @@ requestsRouter.post(
 requestsRouter.get(
   '/:id/responses',
   authenticate,
-  authorize('hospital'),
+  authorize('hospital', 'admin'),
   validId,
-  hospitalOwnerOnly,
+  hospitalOwnerOrAdmin,
   validate(listResponsesQuery, 'query'),
   asyncHandler(async (req, res) => {
     const { data, meta } = await listResponsesForRequest({
@@ -185,5 +187,21 @@ adminRequestsRouter.post(
   authorize('admin'),
   asyncHandler(async (_req, res) => {
     return sendSuccess(noStore(res), await expireOverdueRequests({ limit: 100 }));
+  }),
+);
+
+adminRequestsRouter.patch(
+  '/:id/visibility',
+  authenticate,
+  authorize('admin'),
+  validId,
+  validate(z.strictObject({ hidden: z.boolean() })),
+  asyncHandler(async (req, res) => {
+    const result = await setRequestVisibility({
+      actorId: req.user.id,
+      requestId: req.params.id,
+      hidden: res.locals.validated.body.hidden,
+    });
+    return sendSuccess(noStore(res), result);
   }),
 );

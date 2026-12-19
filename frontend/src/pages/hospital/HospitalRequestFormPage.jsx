@@ -16,7 +16,7 @@ import { locationForArea } from '@/constants/areas'
 import * as requestService from '@/services/requestService'
 import { getErrorMessage, getFieldErrors } from '@/utils/errors'
 import { toDateTimeLocal } from '@/utils/format'
-import { validateBloodRequest } from '@/utils/validators'
+import { validateBloodRequest, validateBloodRequestEdit } from '@/utils/validators'
 
 function defaultExpiry() {
   const date = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
@@ -42,6 +42,7 @@ export function HospitalRequestFormPage() {
     expiresAt: defaultExpiry(),
     notes: '',
   })
+  const [originalEdit, setOriginalEdit] = useState(null)
   const [errors, setErrors] = useState({})
   const [pending, setPending] = useState('')
 
@@ -58,6 +59,8 @@ export function HospitalRequestFormPage() {
           setStatus('error')
           return
         }
+        const expiresAt = toDateTimeLocal(request.expiresAt)
+        setOriginalEdit({ units: request.units, urgency: request.urgency, expiresAt })
         setStoredStatus(request.storedStatus)
         setForm({
           bloodGroup: request.bloodGroup,
@@ -65,7 +68,7 @@ export function HospitalRequestFormPage() {
           urgency: request.urgency,
           city: request.city,
           area: request.area,
-          expiresAt: toDateTimeLocal(request.expiresAt),
+          expiresAt,
           notes: request.notes || '',
         })
         setStatus('ready')
@@ -83,18 +86,35 @@ export function HospitalRequestFormPage() {
 
   async function save(event) {
     event.preventDefault()
-    const location = locationForArea(form.city, form.area)
-    const payload = {
-      bloodGroup: form.bloodGroup,
-      units: Number(form.units),
-      urgency: form.urgency,
-      city: form.city,
-      location,
-      expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : '',
-    }
-    const nextErrors = validateBloodRequest({ ...payload, area: form.area, notes: '' }, { publishing: true })
+    const expiresAt = new Date(form.expiresAt)
+    const expiryIso = Number.isFinite(expiresAt.getTime()) ? expiresAt.toISOString() : ''
+    const units = Number(form.units)
+    const payload = editing
+      ? {
+          ...(units !== originalEdit.units && { units }),
+          ...(form.urgency !== originalEdit.urgency && { urgency: form.urgency }),
+          ...(form.expiresAt !== originalEdit.expiresAt && { expiresAt: expiryIso }),
+        }
+      : {
+          bloodGroup: form.bloodGroup,
+          units,
+          urgency: form.urgency,
+          city: form.city,
+          location: locationForArea(form.city, form.area),
+          expiresAt: expiryIso,
+        }
+    const nextErrors = editing
+      ? validateBloodRequestEdit(payload)
+      : validateBloodRequest({ ...payload, area: form.area }, { publishing: true })
     setErrors(nextErrors)
-    if (Object.keys(nextErrors).length) return
+    if (Object.keys(nextErrors).length) {
+      toast.error('Check the highlighted fields before saving.')
+      return
+    }
+    if (editing && !Object.keys(payload).length) {
+      toast.info('Change a field before saving.')
+      return
+    }
     if (!editing && !approved) {
       toast.error('This hospital cannot publish until an administrator approves it.')
       return
@@ -102,11 +122,7 @@ export function HospitalRequestFormPage() {
     setPending('save')
     try {
       const result = editing
-        ? await requestService.updateRequest(requestId, {
-            units: payload.units,
-            urgency: payload.urgency,
-            expiresAt: payload.expiresAt,
-          })
+        ? await requestService.updateRequest(requestId, payload)
         : await requestService.createRequest(payload)
       toast.success(editing ? 'Request updated' : 'Request published')
       navigate(`/hospital/requests/${result.data.id}`)
@@ -154,7 +170,7 @@ export function HospitalRequestFormPage() {
                     </SelectContent>
                   </Select>
                 </FormField>
-                <FormField label="Units" htmlFor="units" error={errors.units} required hint="Whole number from 1 to 20.">
+                <FormField label="Units" htmlFor="units" error={errors.units} required hint={editing ? "Whole number from 1 to 100." : "Whole number from 1 to 20."}>
                   <Input id="units" inputMode="numeric" value={form.units} aria-invalid={Boolean(errors.units)} onChange={(event) => setForm({ ...form, units: event.target.value })} />
                 </FormField>
                 <FormField label="Urgency" htmlFor="urgency" error={errors.urgency} required>
@@ -166,7 +182,7 @@ export function HospitalRequestFormPage() {
                   </Select>
                 </FormField>
               </div>
-              <FormField label="Expiry" htmlFor="expiresAt" error={errors.expiresAt} required hint="Must be in the future before publishing, and within 30 days.">
+              <FormField label="Expiry" htmlFor="expiresAt" error={errors.expiresAt} required hint={editing ? "A new expiry must be in the future." : "Must be in the future before publishing, and within 30 days."}>
                 <Input id="expiresAt" type="datetime-local" value={form.expiresAt} aria-invalid={Boolean(errors.expiresAt)} onChange={(event) => setForm({ ...form, expiresAt: event.target.value })} />
               </FormField>
               {editing ? null : (

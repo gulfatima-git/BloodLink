@@ -67,12 +67,13 @@ Match, donor response, and other shared DTOs exclude donor phone numbers, exact 
 | `PATCH /requests/:id` | Owning approved hospital or admin | Member 3 | Member 2, Member 4 |
 | `GET /requests/:id/matches?radiusKm=` | Owning approved hospital or admin (read-only) | Member 1 | Member 2, Member 4 |
 | `POST /requests/:id/responses` | Donor | Member 3 | Member 2 |
-| `GET /requests/:id/responses` | Owning approved hospital | Member 3 | Member 2 |
+| `GET /requests/:id/responses` | Owning approved hospital or active admin (read-only) | Member 3 | Member 2 |
 | `POST /requests/:id/fulfill` | Owning approved hospital | Member 3 | Member 2 |
 | `GET /notifications` | Any active role, recipient-scoped | Member 3 | Member 2, Member 4 |
 | `GET /responses/me`, `GET /donations/me` | Donor | Member 3 | Member 2 |
 | `POST /admin/requests/expire-overdue` | Admin | Member 3 | Member 4 |
 | `PATCH /notifications/:id/read` | Any active role, recipient only | Member 3 | Member 2, Member 4 |
+| `PATCH /admin/requests/:id/visibility` | Admin | Member 1 | Member 4 |
 | `GET /admin/analytics` | Admin | Member 1 | Member 4 |
 | `GET /admin/users`, `PATCH /admin/users/:id/status` | Admin | Member 1 | Member 4 |
 | `GET /admin/audit-logs` | Admin | Member 1 | Member 4 |
@@ -116,7 +117,8 @@ describe how to wire the feature handlers as they are implemented.
 | `POST /requests` | `authorize('hospital')`, then `requireApprovedHospital`. Take the hospital ID from `req.hospital.id`. |
 | `GET /requests/:id`, `PATCH /requests/:id` | `authorize('hospital', 'admin')`, then `requireOwnerOrAdmin(loadRequestHospitalId, { ownerType: 'hospital' })`. |
 | `GET /requests/:id/matches` | `authorize('hospital', 'admin')`, then verify hospital ownership and approval in `findMatchesForRequest`. |
-| `GET /requests/:id/responses`, `POST /requests/:id/fulfill` | `authorize('hospital')`, then `requireOwnerOrAdmin(loadRequestHospitalId, { ownerType: 'hospital', allowAdmin: false })`. |
+| `GET /requests/:id/responses` | `authorize('hospital', 'admin')` and hospital ownership for hospital callers. |
+| `POST /requests/:id/fulfill` | `authorize('hospital')`, then `requireOwnerOrAdmin(loadRequestHospitalId, { ownerType: 'hospital', allowAdmin: false })`. |
 | `POST /requests/:id/responses` | `authorize('donor')`. Derive the donor ID from the authenticated account and enforce request visibility and eligibility in the service. |
 | `GET /notifications` | Any active role. Scope the list to `req.user.id`. |
 | `PATCH /notifications/:id/read` | Any active role, then `requireOwnerOrAdmin(loadNotificationRecipientId, { allowAdmin: false })`. |
@@ -131,6 +133,8 @@ restrictions, and `404` for a missing or out-of-scope resource.
 ## Endpoint DTO examples
 
 ### `POST /auth/register`
+
+The optional top-level `fullName` is trimmed, limited to 120 characters, and saved as the account display name.
 
 Registers a donor or hospital staff account. Public registration accepts only `donor` and `hospital`. Donors start `active`. Hospital users and their hospital start `pending`. For `hospital`, replace `donorProfile` with `hospitalProfile: { name, city, location }`. For `donor`, send `donorProfile: { bloodGroup, city }` with optional `location` and `phone`. Passwords require at least eight characters, including uppercase, lowercase, a digit, and a symbol. Hospital registration includes `data.approvalStatus: "pending"`. Availability and location visibility start off. Registration returns account metadata without issuing a token.
 
@@ -299,6 +303,8 @@ Body omitted.
 ```
 
 ### `PATCH /donors/me`
+
+The optional `fullName` updates the signed-in donor account display name. It can be submitted on its own. Both donor self-profile responses include the account name and email.
 
 Updates supplied profile fields only. Editable fields are `bloodGroup`, `city`, `availability`, `locationVisible`, `approximateLocation` (or `location`), `contactPreference`, and `phone`. Send at most one location field. A null location is allowed when sharing is off; sharing requires a point. The supported contact preference is `inApp`. The owner can read and update their own phone, or clear it with null. Admin and public views omit phone. An actual change to availability or location visibility updates `consentUpdatedAt`.
 
@@ -745,6 +751,12 @@ Creates or updates the caller's one response per request. Allowed statuses are `
 
 ### `GET /requests/:id/responses`
 
+Active admins may read responses for oversight. The Admin Blood Requests view
+uses `status=accepted` and pagination, and shows the donor reference, blood
+group, response timestamps and whether a donation was recorded. The response
+does not expose donor contact details or precise location. Fulfillment
+permissions are unchanged.
+
 Lists safe response DTOs for the request. Filter by `status` and sort by `updatedAt`. The donor ID is an opaque reference for in-app workflows.
 
 **Request** `GET /api/v1/requests/:id/responses?page=1&limit=20&status=accepted&sort=-updatedAt`
@@ -1154,3 +1166,14 @@ Each item in `data` contains `id`, `actorName`, `action`, `entityType`,
 Events with an unavailable actor name use `Unknown user`. The response
 omits internal notes, snapshots, and actor contact details. Pagination
 metadata includes `page`, `limit`, `total`, and `totalPages`.
+
+
+### `PATCH /admin/requests/:id/visibility`
+
+Active admin only. Accepts `{ "hidden": true }` to hide a request or
+`{ "hidden": false }` to restore its visibility. Returns `data: { id, hidden }`.
+The update and audit event commit together. A repeat with the current value
+creates no duplicate event. Hidden requests remain in the admin list and audit
+trail. Donor browsing and donor matching exclude hidden requests. Unhiding
+preserves the original deadline and workflow status. Invalid IDs return 400,
+unknown requests 404, and invalid bodies 422.

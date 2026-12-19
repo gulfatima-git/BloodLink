@@ -131,3 +131,15 @@ export function validateBloodRequest(input, { publishing }) {
   }
   return errors
 }
+
+export function validateBloodRequestEdit(input) {
+  const errors = {}
+  if ('units' in input && (!Number.isInteger(input.units) || input.units < 1 || input.units > 100)) {
+    errors.units = 'Enter a whole number of units from 1 to 100.'
+  }
+  if ('urgency' in input && !isUrgency(input.urgency)) errors.urgency = 'Select an urgency level.'
+  if ('expiresAt' in input && !(Date.parse(input.expiresAt) > Date.now())) {
+    errors.expiresAt = 'Enter an expiry date and time in the future.'
+  }
+  return errors
+}

@@ -23,6 +23,7 @@ export async function registerAccount(input) {
     return await User.db.transaction(async (session) => {
       const user = new User({
         email: input.email,
+        name: input.fullName,
         passwordHash,
         role: input.role,
         accountStatus: isDonor ? 'active' : 'pending',

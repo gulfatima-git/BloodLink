@@ -11,7 +11,7 @@ export function AdminUsersPage() {
       filterKey="accountStatus"
       filterLabel="Status"
       columns={[
-        { key: 'fullName', label: 'Name' },
+        { key: 'fullName', label: 'Name', render: (r) => r.fullName || 'Name not provided' },
         { key: 'email', label: 'Email' },
         { key: 'role', label: 'Role', render: (r) => <span className="capitalize">{r.role}</span> },
         { key: 'accountStatus', label: 'Status', render: (r) => <Badge variant={r.accountStatus === 'active' ? 'success' : 'destructive'}>{r.accountStatus}</Badge> },

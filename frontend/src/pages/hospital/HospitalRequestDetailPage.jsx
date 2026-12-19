@@ -214,18 +214,32 @@ export function HospitalRequestDetailPage() {
                 <QueryState status={matchState.status} error={matchState.error} onRetry={matchState.reload} loadingLabel="Looking up potential donors">
                   {matchState.data?.length ? (
                     <div className="space-y-3">
-                      {matchState.data.map((match) => (
-                        <Card key={match.donorId}>
-                          <CardContent className="grid gap-2 p-4 text-sm sm:grid-cols-4">
-                            <p className="font-semibold">{match.displayName}</p>
-                            <p>{match.bloodGroup} · {match.city}</p>
-                            <p>{match.area}</p>
-                            <p>{formatDistanceKm(match.distanceKm)} · available</p>
-                            <p className="sm:col-span-4 text-muted-foreground">{match.verificationLabel}</p>
-                            {match.responseStatus ? <p className="sm:col-span-4">Existing response: {match.responseStatus}</p> : null}
-                          </CardContent>
-                        </Card>
-                      ))}
+                      {matchState.data.map((match) => {
+                        const response = responseState.data?.find((item) => item.donorId === match.donorId)
+                        const responseStatus = response?.status ?? match.responseStatus
+                        return (
+                          <Card key={match.donorId}>
+                            <CardContent className="p-4 text-sm">
+                              <details>
+                                <summary className="cursor-pointer rounded focus-visible:outline focus-visible:outline-2">
+                                  <span className="font-semibold">{match.displayName}</span>
+                                  <span className="ml-2 text-muted-foreground">
+                                    {match.bloodGroup} · {match.city} · {formatDistanceKm(match.distanceKm)}
+                                  </span>
+                                </summary>
+                                <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+                                  <div><dt className="text-muted-foreground">Blood group</dt><dd>{match.bloodGroup}</dd></div>
+                                  <div><dt className="text-muted-foreground">City</dt><dd>{match.city}</dd></div>
+                                  {match.area ? <div><dt className="text-muted-foreground">Area</dt><dd>{match.area}</dd></div> : null}
+                                  <div><dt className="text-muted-foreground">Approximate distance</dt><dd>{formatDistanceKm(match.distanceKm)}</dd></div>
+                                  <div><dt className="text-muted-foreground">Availability</dt><dd>{match.availability === false ? 'Unavailable' : 'Available'}</dd></div>
+                                  {responseStatus ? <div><dt className="text-muted-foreground">Response for this request</dt><dd><ResponseBadge status={responseStatus} /></dd></div> : null}
+                                </dl>
+                              </details>
+                            </CardContent>
+                          </Card>
+                        )
+                      })}
                     </div>
                   ) : (
                     <EmptyState

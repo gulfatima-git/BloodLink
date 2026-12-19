@@ -28,12 +28,13 @@ export function updateMyProfile(payload) {
   if (useMockData()) return mock.updateMyProfile(payload)
   const available = payload.availability === true || payload.availability === 'available'
   const body = {
+    ...(payload.fullName?.trim() && { fullName: payload.fullName }),
     bloodGroup: payload.bloodGroup,
     city: payload.city,
-    availability: available ? 'available' : 'unavailable',
-    locationVisible: Boolean(payload.locationVisible),
-    approximateLocation: payload.approximateLocation || payload.location || null,
-    contactPreference: 'inApp',
+    availability: payload.availability === undefined ? undefined : available ? 'available' : 'unavailable',
+    locationVisible: payload.locationVisible,
+    approximateLocation: payload.approximateLocation !== undefined ? payload.approximateLocation : payload.location,
+    contactPreference: payload.contactPreference === undefined ? undefined : 'inApp',
   }
   return unwrap(api.patch('/donors/me', body)).then((result) => ({
     ...result,

@@ -12,9 +12,19 @@ function presentResponse(item) {
   }
 }
 
-export async function listResponses(requestId) {
-  if (useMockData()) return mock.listResponses(requestId)
-  const result = await unwrap(api.get(`/requests/${requestId}/responses`))
+export async function listResponses(requestId, params) {
+  if (useMockData()) {
+    const result = await mock.listResponses(requestId)
+    if (params?.status !== 'accepted') return result
+    const matches = (result.data || []).filter(({ status }) => status === 'accepted' || status === 'confirmed')
+    const { page = 1, limit = 20 } = params
+    return {
+      ...result,
+      data: matches.slice((page - 1) * limit, page * limit),
+      meta: { page, limit, total: matches.length, totalPages: Math.ceil(matches.length / limit) },
+    }
+  }
+  const result = await unwrap(api.get(`/requests/${requestId}/responses`, { params }))
   return { ...result, data: (result.data || []).map(presentResponse) }
 }
 

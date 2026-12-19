@@ -14,7 +14,7 @@ export async function getMatches(requestId, radiusKm, params = {}) {
     data: (result.data || []).map((item) => ({
       ...item,
       distanceKm: item.distanceKmApprox ?? item.distanceKm,
-      displayName: item.displayName || item.donorId,
+      displayName: item.displayName || `Donor ${item.donorId.slice(-6).toUpperCase()}`,
     })),
   }
 }

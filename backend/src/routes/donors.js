@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { Donor } from '../models/index.js';
+import { Donor, User } from '../models/index.js';
 import { asyncHandler } from '../middleware/async-handler.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { badRequest, notFound, unprocessable } from '../utils/app-error.js';
+import { badRequest, notFound, unprocessable, unauthorized } from '../utils/app-error.js';
 import { approximateLocation } from '../utils/geo.js';
 import { sendSuccess } from '../utils/response.js';
 import { toAdminDonorDTO, toOwnerDonorDTO } from '../utils/serializers.js';
@@ -19,7 +19,7 @@ donorRouter.get(
   asyncHandler(async (req, res) => {
     const donor = await Donor.findOne({ userId: req.user.id }).select('+phone');
     if (!donor) throw notFound('Donor profile not found');
-    return sendSuccess(res, toOwnerDonorDTO(donor));
+    return sendSuccess(res, { ...toOwnerDonorDTO(donor), ...res.locals.accountIdentity });
   }),
 );
 
@@ -30,6 +30,7 @@ donorRouter.patch(
   validate(donorPatchSchema),
   asyncHandler(async (req, res) => {
     const {
+      fullName,
       availability,
       location,
       approximateLocation: areaPoint,
@@ -52,8 +53,20 @@ donorRouter.patch(
       if (oldAvailability !== donor.availability || oldVisibility !== donor.locationVisible) {
         donor.consentUpdatedAt = new Date();
       }
-      await donor.save({ session });
-      return toOwnerDonorDTO(donor);
+      if (donor.isModified()) await donor.save({ session });
+      if (fullName !== undefined) {
+        const result = await User.updateOne(
+          { _id: req.user.id, role: 'donor', accountStatus: 'active' },
+          { $set: { name: fullName } },
+          { session },
+        );
+        if (!result.matchedCount) throw unauthorized('Account no longer available');
+      }
+      return {
+        ...toOwnerDonorDTO(donor),
+        ...res.locals.accountIdentity,
+        ...(fullName !== undefined && { fullName }),
+      };
     });
     return sendSuccess(res, updated);
   }),

@@ -18,6 +18,7 @@ const point = z
 
 export const donorPatchSchema = z
   .strictObject({
+    fullName: z.string().trim().min(1).max(120).optional(),
     bloodGroup: z.enum(BLOOD_GROUPS).optional(),
     availability: z.enum(['available', 'unavailable']).optional(),
     locationVisible: z.boolean().optional(),

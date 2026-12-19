@@ -15,6 +15,7 @@ import { CONTACT_PREFERENCES, contactPreferenceLabel } from '@/constants/contact
 import { locationForArea } from '@/constants/areas'
 import * as donorService from '@/services/donorService'
 import { getErrorMessage, getFieldErrors } from '@/utils/errors'
+import { useMockData } from '@/utils/env'
 import { formatDateTime } from '@/utils/format'
 import { validateDonorProfile } from '@/utils/validators'
 
@@ -23,6 +24,7 @@ export function DonorProfilePage() {
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState('')
   const [form, setForm] = useState(null)
+  const [savedForm, setSavedForm] = useState(null)
   const [errors, setErrors] = useState({})
   const [pending, setPending] = useState(false)
 
@@ -31,7 +33,7 @@ export function DonorProfilePage() {
     try {
       const result = await donorService.getMyProfile()
       const profile = result.data
-      setForm({
+      const nextForm = {
         email: profile.email,
         fullName: profile.fullName,
         phone: profile.phone,
@@ -42,7 +44,9 @@ export function DonorProfilePage() {
         availability: profile.donor.availability,
         locationVisible: profile.donor.locationVisible,
         consentUpdatedAt: profile.donor.consentUpdatedAt,
-      })
+      }
+      setForm(nextForm)
+      setSavedForm(nextForm)
       setStatus('ready')
     } catch (loadError) {
       setError(getErrorMessage(loadError))
@@ -57,12 +61,17 @@ export function DonorProfilePage() {
   async function onSubmit(event) {
     event.preventDefault()
     const location = locationForArea(form.city, form.area)
-    const nextErrors = validateDonorProfile({ ...form, location })
+    const nameOnly = !useMockData() && savedForm &&
+      Object.keys(form).every((key) => key === 'fullName' || form[key] === savedForm[key])
+    const name = form.fullName.trim()
+    const nextErrors = nameOnly
+      ? (name.length < 3 || name.length > 120 ? { fullName: 'Enter a name of 3 to 120 characters.' } : {})
+      : validateDonorProfile({ ...form, location })
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) return
     setPending(true)
     try {
-      const result = await donorService.updateMyProfile({
+      const result = await donorService.updateMyProfile(nameOnly ? { fullName: name } : {
         fullName: form.fullName,
         phone: form.phone,
         bloodGroup: form.bloodGroup,
@@ -74,7 +83,14 @@ export function DonorProfilePage() {
         locationVisible: form.locationVisible,
       })
       if (result.data?.role) setUser(result.data)
-      setForm((current) => ({ ...current, consentUpdatedAt: result.data.donor.consentUpdatedAt }))
+      else setUser((current) => current && { ...current, ...result.data })
+      const updatedForm = {
+        ...form,
+        fullName: result.data.fullName,
+        consentUpdatedAt: result.data.donor.consentUpdatedAt,
+      }
+      setForm(updatedForm)
+      setSavedForm(updatedForm)
       toast.success('Profile saved')
     } catch (saveError) {
       setErrors(getFieldErrors(saveError))

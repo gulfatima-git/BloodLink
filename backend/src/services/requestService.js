@@ -413,3 +413,30 @@ export async function cancelRequest({ caller, requestId, note }) {
   });
   return toManagerRequestDTO(updated, now);
 }
+
+export function setRequestVisibility({ actorId, requestId, hidden }) {
+  return BloodRequest.db.transaction(async (session) => {
+    const request = await BloodRequest.findById(requestId).session(session);
+    if (!request) throw notFound(NOT_FOUND);
+    const previous = request.hidden === true;
+    if (previous !== hidden) {
+      request.hidden = hidden;
+      await request.save({ session });
+      await AuditLog.create(
+        [
+          {
+            actorId,
+            action: hidden ? 'request.hidden' : 'request.unhidden',
+            entityType: 'bloodRequest',
+            entityId: request._id,
+            before: { hidden: previous },
+            after: { hidden },
+          },
+        ],
+        { session },
+      );
+    }
+
+    return { id: String(request._id), hidden };
+  });
+}

@@ -4,7 +4,7 @@ import { verifyToken } from '../services/authService.js';
 import { AppError, forbidden, notFound, unauthorized } from '../utils/app-error.js';
 import { asyncHandler } from './async-handler.js';
 
-export const authenticate = asyncHandler(async (req, _res, next) => {
+export const authenticate = asyncHandler(async (req, res, next) => {
   const bearer = /^Bearer ([^\s,]+)$/i.exec(req.get('authorization') ?? '');
   if (!bearer) throw unauthorized();
 
@@ -22,10 +22,11 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
     throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Database unavailable');
   }
 
-  const user = await User.findById(claims.sub).select('_id role accountStatus').lean();
+  const user = await User.findById(claims.sub).select('_id role accountStatus name email').lean();
   if (!user) throw unauthorized('Account no longer exists');
   if (user.accountStatus === 'suspended') throw forbidden('Account suspended');
   req.user = { id: String(user._id), role: user.role, accountStatus: user.accountStatus };
+  res.locals.accountIdentity = { fullName: user.name ?? '', email: user.email };
   return next();
 });
 

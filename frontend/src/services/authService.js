@@ -26,6 +26,7 @@ function registrationBody(payload) {
     return {
       email: payload.email,
       password: payload.password,
+      fullName: payload.fullName,
       role: 'hospital',
       hospitalProfile: {
         name: payload.hospitalName,
@@ -37,6 +38,7 @@ function registrationBody(payload) {
   return {
     email: payload.email,
     password: payload.password,
+    fullName: payload.fullName,
     role: 'donor',
     donorProfile: {
       bloodGroup: payload.bloodGroup,

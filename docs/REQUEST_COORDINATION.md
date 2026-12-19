@@ -109,3 +109,16 @@ BLOODLINK_REQUESTS_TEST_URI='mongodb://127.0.0.1:27017/?replicaSet=rs0' npm test
 ```
 
 The test creates and drops a randomly named database.
+
+In PowerShell:
+
+```powershell
+cd backend
+$env:BLOODLINK_REQUESTS_TEST_URI = '<replica set or test cluster URI>'
+npm.cmd test -- test/request-coordination.test.js --testTimeout=60000
+Remove-Item Env:BLOODLINK_REQUESTS_TEST_URI
+```
+
+On Atlas the database user must be able to create and drop databases (for example
+`readWriteAnyDatabase` on a test cluster). A user limited to `bloodlink_dev` cannot run it.
+Never point the test at a database whose data you want to keep.

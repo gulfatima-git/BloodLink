@@ -74,7 +74,10 @@ Match, donor response, and other shared DTOs exclude donor phone numbers, exact 
 | `POST /admin/requests/expire-overdue` | Admin | Member 3 | Member 4 |
 | `PATCH /notifications/:id/read` | Any active role, recipient only | Member 3 | Member 2, Member 4 |
 | `GET /admin/analytics` | Admin | Member 1 | Member 4 |
+| `GET /admin/users`, `PATCH /admin/users/:id/status` | Admin | Member 1 | Member 4 |
+| `GET /admin/audit-logs` | Admin | Member 1 | Member 4 |
 | `GET /admin/hospitals` | Admin | Member 1 | Member 4 |
+| `PATCH /admin/hospitals/:id/reject` | Admin | Member 1 | Member 4 |
 | `PATCH /admin/hospitals/:id/approve` | Admin | Member 1 | Member 4 |
 
 ## Integration status and handoff
@@ -1108,3 +1111,46 @@ return `404`, and invalid bodies return `422`.
 - Hospital approval and integration handoff. Added current route readiness, pending donor access and history contracts, and the approval audit and retry behavior.
 
 - Member 3 routes. Mounted request lifecycle, responses, fulfillment and notification routes. Donor read access to `GET /requests/:id`, `meta.unreadCount` on notification lists, optional cancellation `note`, `GET /responses/me`, `GET /donations/me` and the admin expiry sweep. Details in REQUEST_COORDINATION.md.
+
+
+### `PATCH /admin/hospitals/:id/reject`
+
+Active admin only. Rejects a pending hospital, suspends its linked pending
+hospital staff, and writes one `hospital.rejected` audit event in a transaction.
+Accepts an empty body or optional audit-only `note` up to 250 characters.
+Returns `data: { id, name, approvalStatus: "rejected", rejectedAt }`.
+Repeating rejection returns the original audit timestamp, or null for a seed
+fixture without an audit event. Approved or suspended hospitals return 409.
+Invalid IDs return 400, unknown IDs 404, and invalid bodies 422.
+
+
+### `GET /admin/users`
+
+Active admin only. Returns an ID-ordered page with
+`data: [{ id, fullName, email, role, accountStatus }]` and
+`meta: { page, limit, total, totalPages }`. Accepts optional `role` and
+`accountStatus` filters. Page defaults to 1 and limit to 20, with a maximum
+of 100 per page. Invalid queries return 422.
+
+### `PATCH /admin/users/:id/status`
+
+Active admin only. Accepts `{ "accountStatus": "active" }` or
+`{ "accountStatus": "suspended" }` and returns
+`data: { id, accountStatus }`. Status changes and audit events commit
+together. Repeating the same status creates no additional audit event.
+Admin targets return 403. Pending accounts and hospital reactivation
+without an approved linked facility return 409. Malformed IDs return
+400, unknown users 404, and invalid bodies 422.
+
+
+### `GET /admin/audit-logs`
+
+Active admin only. Returns the newest events first, ordered by timestamp and
+then ID descending. Supports optional `entityType`, `page` (default 1), and
+`limit` (default 20, maximum 100). Invalid queries return 422.
+
+Each item in `data` contains `id`, `actorName`, `action`, `entityType`,
+`entityId`, and `timestamp`. System events use `System` as the actor name.
+Events with an unavailable actor name use `Unknown user`. The response
+omits internal notes, snapshots, and actor contact details. Pagination
+metadata includes `page`, `limit`, `total`, and `totalPages`.

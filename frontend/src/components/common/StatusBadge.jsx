@@ -39,6 +39,8 @@ export function UrgencyBadge({ urgency }) {
 
 export function ApprovalBadge({ status }) {
   if (status === 'approved') return <Badge variant="success">Approved</Badge>
+  if (status === 'rejected') return <Badge variant="destructive">Rejected</Badge>
   if (status === 'suspended') return <Badge variant="destructive">Suspended</Badge>
-  return <Badge variant="warning">Approval pending</Badge>
+  if (status === 'pending') return <Badge variant="warning">Approval pending</Badge>
+  return <Badge variant="outline">Unknown approval status</Badge>
 }

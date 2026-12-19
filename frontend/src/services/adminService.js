@@ -22,10 +22,13 @@ export async function getAnalytics(range = {}) {
 export const approveHospital = (id, note) =>
   useMockData() ? mock.approveHospital(id) : unwrap(api.patch(`/admin/hospitals/${id}/approve`, note ? { note } : {}))
 
+export const rejectHospital = (id, note) =>
+  useMockData() ? mock.rejectHospital(id) : unwrap(api.patch(`/admin/hospitals/${id}/reject`, note ? { note } : {}))
+
 // Loads up to 5 pages of 100 rows (limit 100 is the contract maximum).
-async function fetchPages(path, params) {
+async function fetchPages(path, params, maxPages = 5) {
   const data = []
-  for (let page = 1; page <= 5; page += 1) {
+  for (let page = 1; page <= maxPages; page += 1) {
     const result = await unwrap(api.get(path, { params: { ...params, page, limit: 100 } }))
     data.push(...result.data)
     if (page >= (result.meta?.totalPages ?? 1)) break
@@ -43,10 +46,11 @@ export const listRequests = () => (useMockData() ? mock.listRequests() : listAll
 // GET /admin/hospitals (contract): { id, name, city, approvalStatus }
 export const listHospitals = async () => (useMockData() ? mock.listHospitals() : { data: await fetchPages('/admin/hospitals', {}), meta: null })
 
-// Not in the contract yet (see docs/ADMIN_INTEGRATION_NOTES.md).
-export const listUsers = () => (useMockData() ? mock.listUsers() : missing('The users list', 'GET /admin/users')())
+export const listUsers = async () =>
+  useMockData() ? mock.listUsers() : { data: await fetchPages('/admin/users', {}, Infinity), meta: null }
 export const setUserStatus = (id, status) =>
-  useMockData() ? mock.setUserStatus(id, status) : missing('Suspending users', 'PATCH /admin/users/:id/status')()
+  useMockData() ? mock.setUserStatus(id, status) : unwrap(api.patch(`/admin/users/${id}/status`, { accountStatus: status }))
 export const setRequestHidden = (id, hidden) =>
   useMockData() ? mock.setRequestHidden(id, hidden) : missing('Hiding requests', 'PATCH /admin/requests/:id/visibility')()
-export const listAuditLogs = () => (useMockData() ? mock.listAuditLogs() : missing('The audit log', 'GET /admin/audit-logs')())
+export const listAuditLogs = async () =>
+  useMockData() ? mock.listAuditLogs() : { data: await fetchPages('/admin/audit-logs', {}, Infinity), meta: null }

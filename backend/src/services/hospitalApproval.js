@@ -1,28 +1,36 @@
 import { AuditLog, Hospital, User } from '../models/index.js';
 import { conflict, notFound } from '../utils/app-error.js';
 
-export function approveHospital(hospitalId, actorId, { note } = {}) {
+export function approveHospital(hospitalId, actorId, options) {
+  return decideHospital(hospitalId, actorId, 'approved', 'active', 'approvedAt', options);
+}
+
+export function rejectHospital(hospitalId, actorId, options) {
+  return decideHospital(hospitalId, actorId, 'rejected', 'suspended', 'rejectedAt', options);
+}
+
+function decideHospital(hospitalId, actorId, status, staffStatus, timestampKey, { note } = {}) {
   return Hospital.db.transaction(async (session) => {
     const hospital = await Hospital.findById(hospitalId).session(session);
     if (!hospital) throw notFound('Hospital not found');
 
     const auditRecord = {
-      action: 'hospital.approved',
+      action: 'hospital.' + status,
       entityType: 'hospital',
       entityId: hospital._id,
     };
-    let approvedAt;
-    if (hospital.approvalStatus === 'approved') {
+    let decidedAt;
+    if (hospital.approvalStatus === status) {
       const prior = await AuditLog.findOne(auditRecord).sort({ timestamp: 1 }).session(session);
-      approvedAt = prior?.timestamp ?? null;
+      decidedAt = prior?.timestamp ?? null;
     } else {
-      if (hospital.approvalStatus !== 'pending') throw conflict('Hospital cannot be approved');
-      approvedAt = new Date();
-      hospital.approvalStatus = 'approved';
+      if (hospital.approvalStatus !== 'pending') throw conflict('Hospital cannot be ' + status);
+      decidedAt = new Date();
+      hospital.approvalStatus = status;
       await hospital.save({ session });
       await User.updateMany(
         { _id: { $in: hospital.staffUserIds }, role: 'hospital', accountStatus: 'pending' },
-        { $set: { accountStatus: 'active' } },
+        { $set: { accountStatus: staffStatus } },
         { session },
       );
       await AuditLog.create(
@@ -32,8 +40,8 @@ export function approveHospital(hospitalId, actorId, { note } = {}) {
             actorId,
             ...(note && { note }),
             before: { approvalStatus: 'pending' },
-            after: { approvalStatus: 'approved' },
-            timestamp: approvedAt,
+            after: { approvalStatus: status },
+            timestamp: decidedAt,
           },
         ],
         { session },
@@ -43,8 +51,8 @@ export function approveHospital(hospitalId, actorId, { note } = {}) {
     return {
       id: String(hospital._id),
       name: hospital.name,
-      approvalStatus: 'approved',
-      approvedAt,
+      approvalStatus: status,
+      [timestampKey]: decidedAt,
     };
   });
 }

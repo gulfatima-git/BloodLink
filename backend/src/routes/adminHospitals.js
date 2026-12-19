@@ -5,11 +5,11 @@ import { authenticate, authorize } from '../middleware/auth.js';
 import { Hospital } from '../models/index.js';
 import { HOSPITAL_APPROVAL_STATUSES } from '../shared/constants.js';
 import { validate } from '../middleware/validate.js';
-import { approveHospital } from '../services/hospitalApproval.js';
+import { approveHospital, rejectHospital } from '../services/hospitalApproval.js';
 import { badRequest } from '../utils/app-error.js';
 import { sendSuccess } from '../utils/response.js';
 
-const approvalBody = z.strictObject({ note: z.string().trim().max(250).optional() }).default({});
+const decisionBody = z.strictObject({ note: z.string().trim().max(250).optional() }).default({});
 export const adminHospitalRouter = Router();
 
 const pageNumber = (max) =>
@@ -49,14 +49,19 @@ adminHospitalRouter.get(
   }),
 );
 
-adminHospitalRouter.patch(
-  '/:id/approve',
-  authenticate,
-  authorize('admin'),
-  validate(approvalBody),
-  asyncHandler(async (req, res) => {
-    if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw badRequest('Invalid identifier');
-    const result = await approveHospital(req.params.id, req.user.id, res.locals.validated.body);
-    return sendSuccess(res.set('Cache-Control', 'no-store'), result);
-  }),
-);
+for (const [action, decide] of [
+  ['approve', approveHospital],
+  ['reject', rejectHospital],
+]) {
+  adminHospitalRouter.patch(
+    '/:id/' + action,
+    authenticate,
+    authorize('admin'),
+    validate(decisionBody),
+    asyncHandler(async (req, res) => {
+      if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw badRequest('Invalid identifier');
+      const result = await decide(req.params.id, req.user.id, res.locals.validated.body);
+      return sendSuccess(res.set('Cache-Control', 'no-store'), result);
+    }),
+  );
+}

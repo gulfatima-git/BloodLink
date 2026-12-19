@@ -18,7 +18,7 @@ import { paginate } from '@/utils/pagination'
 /**
  * One reusable admin list: search + status filter + paging + confirm-before-action.
  * config: { title, description, load, columns:[{key,label,render?}], searchLabel, filterKey,
- *           filterLabel, action:(row)=>({label,destructive,title,description,run}) | null }
+ *           filterLabel, action:(row)=>action object, array of actions, or null }
  */
 export function AdminListPage({ title, description, load, columns, filterKey, filterLabel = 'Status', action }) {
   const { status, data, error, reload } = useLoad(load, [])
@@ -102,13 +102,17 @@ export function AdminListPage({ title, description, load, columns, filterKey, fi
               </TableHeader>
               <TableBody>
                 {paged.data.map((row) => {
-                  const a = action?.(row)
+                  const rowActions = [action?.(row)].flat().filter(Boolean)
                   return (
                     <TableRow key={row.id}>
                       {columns.map((c) => <TableCell key={c.key}>{c.render ? c.render(row) : row[c.key] ?? '—'}</TableCell>)}
                       {action ? (
                         <TableCell>
-                          {a ? <Button size="sm" variant={a.destructive ? 'outline' : 'default'} onClick={() => setPending(a)}>{a.label}</Button> : null}
+                          <div className="flex flex-wrap gap-2">
+                            {rowActions.map((a) => (
+                              <Button key={a.label} size="sm" variant={a.destructive ? 'outline' : 'default'} onClick={() => setPending(a)}>{a.label}</Button>
+                            ))}
+                          </div>
                         </TableCell>
                       ) : null}
                     </TableRow>

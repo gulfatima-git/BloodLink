@@ -81,6 +81,25 @@ export async function approveHospital(id) {
   return ok({ id, approvalStatus: 'approved' })
 }
 
+export async function rejectHospital(id) {
+  await delay()
+  updateDb((db) => {
+    const actor = admin(db)
+    const hospital = db.hospitals.find((x) => x.id === id)
+    if (!hospital) throw apiError(404, 'Hospital was not found.')
+    if (hospital.approvalStatus === 'rejected') return
+    if (hospital.approvalStatus !== 'pending') throw apiError(409, 'Hospital cannot be rejected.')
+    hospital.approvalStatus = 'rejected'
+    for (const user of db.users) {
+      if (hospital.staffUserIds.includes(user.id) && user.role === 'hospital' && user.accountStatus === 'pending') {
+        user.accountStatus = 'suspended'
+      }
+    }
+    audit(db, actor, 'Rejected hospital', 'hospital', id)
+  })
+  return ok({ id, approvalStatus: 'rejected' })
+}
+
 export async function listUsers() {
   await delay()
   const db = readDb()

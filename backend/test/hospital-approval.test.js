@@ -139,3 +139,31 @@ test('lists pending hospitals with stable pagination and safe fields', async () 
     count.mockRestore();
   }
 });
+
+test('rejects a pending hospital and suspends only its pending staff', async () => {
+  const rejectUrl = url.replace('/approve', '/reject');
+  await request(app).patch(rejectUrl).set('Authorization', bearer('hospital')).expect(403);
+  const { body } = await request(app).patch(rejectUrl).set('Authorization', bearer()).expect(200);
+  expect(body.data).toMatchObject({
+    id,
+    approvalStatus: 'rejected',
+    rejectedAt: expect.any(String),
+  });
+  expect(updateStaff).toHaveBeenCalledWith(
+    { _id: { $in: hospital.staffUserIds }, role: 'hospital', accountStatus: 'pending' },
+    { $set: { accountStatus: 'suspended' } },
+    { session: 'session' },
+  );
+  expect(createAudit).toHaveBeenCalledWith(
+    [
+      expect.objectContaining({
+        action: 'hospital.rejected',
+        after: { approvalStatus: 'rejected' },
+      }),
+    ],
+    { session: 'session' },
+  );
+  hospital.approvalStatus = 'approved';
+  await request(app).patch(rejectUrl).set('Authorization', bearer()).expect(409);
+  expect(createAudit).toHaveBeenCalledTimes(1);
+});

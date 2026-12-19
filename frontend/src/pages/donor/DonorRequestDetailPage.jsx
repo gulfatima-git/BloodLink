@@ -11,6 +11,7 @@ import { predefinedDistanceKm } from '@/constants/areas'
 import { useAuth } from '@/context/AuthContext'
 import { useNotifications } from '@/context/NotificationContext'
 import { useLoad } from '@/hooks/useLoad'
+import { usePolling } from '@/hooks/usePolling'
 import * as requestService from '@/services/requestService'
 import * as responseService from '@/services/responseService'
 import { getErrorMessage } from '@/utils/errors'
@@ -32,6 +33,9 @@ export function DonorRequestDetailPage() {
     : null
   const status = request?.myResponse?.status
   const actionable = request && (request.status === 'open' || request.status === 'matched')
+
+  // Pick up cancellation, expiry or fulfillment without a manual refresh.
+  usePolling(state.refresh, 20000, Boolean(actionable))
 
   async function respond(nextStatus) {
     setPending(nextStatus)

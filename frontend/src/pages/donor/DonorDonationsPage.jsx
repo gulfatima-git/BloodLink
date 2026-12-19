@@ -47,7 +47,7 @@ export function DonorDonationsPage() {
                     </TableCell>
                     <TableCell>{donation.bloodGroup}</TableCell>
                     <TableCell>{donation.units}</TableCell>
-                    <TableCell>{donation.recordedBy}</TableCell>
+                    <TableCell>{donation.recordedBy || 'Hospital staff'}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

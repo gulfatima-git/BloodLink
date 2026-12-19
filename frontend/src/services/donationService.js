@@ -2,7 +2,7 @@ import * as mock from '@/mocks/donationMock'
 import { api, unwrap } from '@/services/api'
 import { useMockData } from '@/utils/env'
 
-/** GET /donations/me is provisional. The SRS does not list a donation-history path. */
+/** GET /donations/me (Member 3): owner-scoped, paginated, newest first. */
 export function listMyDonations(params) {
   if (useMockData()) return mock.listMyDonations(params)
   return unwrap(api.get('/donations/me', { params }))
@@ -10,9 +10,12 @@ export function listMyDonations(params) {
 
 export async function fulfillRequest(requestId, payload) {
   if (useMockData()) return mock.fulfillRequest(requestId, payload)
-  const body = payload.confirmations
-    ? { confirmations: payload.confirmations }
-    : { confirmations: [{ responseId: payload.responseId, units: payload.units }] }
+  // POST /requests/:id/fulfill identifies donors by donor profile ID (API contract).
+  const body = {
+    confirmations: payload.confirmations || [{ donorId: payload.donorId, units: payload.units }],
+  }
+  const note = typeof payload.note === 'string' ? payload.note.trim() : ''
+  if (note) body.note = note
   const result = await unwrap(api.post(`/requests/${requestId}/fulfill`, body))
   return { ...result, data: result.data?.request || result.data }
 }

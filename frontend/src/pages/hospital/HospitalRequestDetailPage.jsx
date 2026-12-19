@@ -8,12 +8,14 @@ import { ResponseBadge, StatusBadge, UrgencyBadge } from '@/components/common/St
 import { EmptyState, QueryState } from '@/components/common/StateViews'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { useAuth } from '@/context/AuthContext'
 import { useNotifications } from '@/context/NotificationContext'
 import { useLoad } from '@/hooks/useLoad'
+import { usePolling } from '@/hooks/usePolling'
 import * as donationService from '@/services/donationService'
 import * as matchingService from '@/services/matchingService'
 import * as requestService from '@/services/requestService'
@@ -33,6 +35,7 @@ export function HospitalRequestDetailPage() {
   const [fulfillOpen, setFulfillOpen] = useState(false)
   const [fulfillNote, setFulfillNote] = useState('')
   const [selectedResponse, setSelectedResponse] = useState('')
+  const [fulfillUnits, setFulfillUnits] = useState('1')
   const [pending, setPending] = useState('')
 
   const requestState = useLoad(useCallback(() => requestService.getRequest(requestId), [requestId]), [requestId])
@@ -46,6 +49,18 @@ export function HospitalRequestDetailPage() {
   const cancellable = request && (request.status === 'draft' || request.status === 'open' || request.status === 'matched')
   const accepted = (responseState.data || []).filter((item) => item.status === 'accepted')
   const approved = user?.hospital?.approvalStatus === 'approved'
+  const live = request && (request.status === 'open' || request.status === 'matched')
+  const unitsValue = Number(fulfillUnits)
+  const unitsValid = Number.isInteger(unitsValue) && unitsValue >= 1 && unitsValue <= (request?.units || 0)
+
+  // Near-real-time updates on Vercel: poll the request and responses while the request is live.
+  usePolling(
+    async () => {
+      await Promise.all([requestState.refresh(), responseState.refresh()])
+    },
+    15000,
+    Boolean(live),
+  )
 
   async function publish() {
     setPending('publish')
@@ -87,9 +102,19 @@ export function HospitalRequestDetailPage() {
   }
 
   async function fulfill() {
+    if (!unitsValid) {
+      toast.error(`Enter a whole number of units from 1 to ${request.units}.`)
+      return
+    }
     setPending('fulfill')
     try {
-      await donationService.fulfillRequest(requestId, { responseId: selectedResponse, units: request.units })
+      const response = accepted.find((item) => item.id === selectedResponse)
+      if (!response) throw new Error('Choose an accepted response')
+      await donationService.fulfillRequest(requestId, {
+        donorId: response.donorId,
+        units: unitsValue,
+        note: fulfillNote,
+      })
       toast.success('Fulfillment recorded after your confirmation')
       setFulfillOpen(false)
       await requestState.reload()
@@ -139,6 +164,7 @@ export function HospitalRequestDetailPage() {
                   size="sm"
                   onClick={() => {
                     setSelectedResponse(accepted[0].id)
+                    setFulfillUnits(String(request.units))
                     setFulfillOpen(true)
                   }}
                 >
@@ -167,7 +193,11 @@ export function HospitalRequestDetailPage() {
                     <p>Expires: {formatDateTime(request.expiresAt)}</p>
                     <p className="sm:col-span-2">Location {formatCoordinates(request.location)} (longitude, latitude)</p>
                     <p className="sm:col-span-2 text-muted-foreground">{request.notes || 'No note.'}</p>
-                    {request.donation ? <p className="sm:col-span-2">Fulfilled {formatDateTime(request.donation.confirmedAt)} by {request.donation.recordedBy}.</p> : null}
+                    {(request.donations || []).map((donation) => (
+                      <p key={donation.id} className="sm:col-span-2">
+                        Confirmed {donation.units} unit(s) from donor ···{donation.donorId.slice(-6)} on {formatDateTime(donation.confirmedAt)}.
+                      </p>
+                    ))}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -258,7 +288,7 @@ export function HospitalRequestDetailPage() {
         pending={pending === 'cancel'}
         onConfirm={cancel}
       >
-        <Textarea className="mt-4" value={cancelNote} onChange={(event) => setCancelNote(event.target.value)} placeholder="Reason for cancellation" aria-label="Cancellation reason" />
+        <Textarea className="mt-4" maxLength={250} value={cancelNote} onChange={(event) => setCancelNote(event.target.value)} placeholder="Reason for cancellation" aria-label="Cancellation reason" />
       </ConfirmDialog>
       <ConfirmDialog
         open={fulfillOpen}
@@ -278,7 +308,21 @@ export function HospitalRequestDetailPage() {
               ))}
             </SelectContent>
           </Select>
-          <Textarea value={fulfillNote} onChange={(event) => setFulfillNote(event.target.value)} placeholder="Verification note" aria-label="Fulfillment note" />
+          <label className="block text-sm font-medium" htmlFor="fulfill-units">
+            Confirmed units (1–{request?.units})
+          </label>
+          <Input
+            id="fulfill-units"
+            type="number"
+            min={1}
+            max={request?.units}
+            step={1}
+            value={fulfillUnits}
+            onChange={(event) => setFulfillUnits(event.target.value)}
+            aria-invalid={!unitsValid}
+          />
+          {!unitsValid ? <p className="text-xs text-destructive">Enter a whole number from 1 to {request?.units}.</p> : null}
+          <Textarea value={fulfillNote} maxLength={250} onChange={(event) => setFulfillNote(event.target.value)} placeholder="Verification note (optional, max 250 characters)" aria-label="Fulfillment note" />
         </div>
       </ConfirmDialog>
     </div>

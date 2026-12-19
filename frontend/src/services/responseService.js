@@ -5,7 +5,10 @@ import { useMockData } from '@/utils/env'
 function presentResponse(item) {
   return {
     ...item,
-    displayName: item.displayName || item.donorId,
+    // The API returns no donor names. Show a short opaque reference instead.
+    displayName: item.displayName || `Donor ···${String(item.donorId || '').slice(-6)}`,
+    area: item.area || item.city || '',
+    status: item.confirmed ? 'confirmed' : item.status,
   }
 }
 
@@ -15,10 +18,13 @@ export async function listResponses(requestId) {
   return { ...result, data: (result.data || []).map(presentResponse) }
 }
 
-/** GET /responses/me is provisional. The SRS lists responses only under a request id. */
-export function listMyResponses(params) {
+/** GET /responses/me (Member 3): the donor's own responses with a request summary. */
+export async function listMyResponses(params = {}) {
   if (useMockData()) return mock.listMyResponses(params)
-  return unwrap(api.get('/responses/me', { params }))
+  const query = {}
+  for (const key of ['page', 'limit', 'status', 'sort']) if (params[key] != null) query[key] = params[key]
+  const result = await unwrap(api.get('/responses/me', { params: query }))
+  return { ...result, data: (result.data || []).map(presentResponse) }
 }
 
 export function submitResponse(requestId, status) {

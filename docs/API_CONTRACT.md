@@ -63,13 +63,15 @@ Match, donor response, and other shared DTOs exclude donor phone numbers, exact 
 | `GET /admin/donors/:id` | Admin | Member 1 | Member 4 |
 | `GET /requests` | Any active role | Member 3 | Member 2, Member 4 |
 | `POST /requests` | Approved hospital | Member 3 | Member 2 |
-| `GET /requests/:id` | Owning approved hospital or admin | Member 3 | Member 2, Member 4 |
+| `GET /requests/:id` | Owning approved hospital, admin, or donor (visible request) | Member 3 | Member 2, Member 4 |
 | `PATCH /requests/:id` | Owning approved hospital or admin | Member 3 | Member 2, Member 4 |
 | `GET /requests/:id/matches?radiusKm=` | Owning approved hospital or admin (read-only) | Member 1 | Member 2, Member 4 |
 | `POST /requests/:id/responses` | Donor | Member 3 | Member 2 |
 | `GET /requests/:id/responses` | Owning approved hospital | Member 3 | Member 2 |
 | `POST /requests/:id/fulfill` | Owning approved hospital | Member 3 | Member 2 |
 | `GET /notifications` | Any active role, recipient-scoped | Member 3 | Member 2, Member 4 |
+| `GET /responses/me`, `GET /donations/me` | Donor | Member 3 | Member 2 |
+| `POST /admin/requests/expire-overdue` | Admin | Member 3 | Member 4 |
 | `PATCH /notifications/:id/read` | Any active role, recipient only | Member 3 | Member 2, Member 4 |
 | `GET /admin/analytics` | Admin | Member 1 | Member 4 |
 | `GET /admin/hospitals` | Admin | Member 1 | Member 4 |
@@ -80,16 +82,16 @@ Match, donor response, and other shared DTOs exclude donor phone numbers, exact 
 | Owner | Ready for integration | Remaining integration work |
 |---|---|---|
 | Member 1 | Registration, login, session restore and sign-out, donor and hospital profiles, donor detail for admin, request matching, admin analytics, hospital approval | Apply the updated audit validator before sending an approval note. |
-| Member 3 | Fulfillment transaction service and handoff | Mount the request lifecycle, response, fulfillment, and notification HTTP routes from the table above. Request creation must use the approved hospital guard and require both active staff and approved facility status. |
+| Member 3 | Request lifecycle, responses, fulfillment route, notifications, expiry, donor history (`GET /responses/me`, `GET /donations/me`). See [REQUEST_COORDINATION.md](REQUEST_COORDINATION.md). | `requestPublished` and `donorResponded` notifications activate once Member 1 adds those values to `NOTIFICATION_TYPES`. |
 | Member 2 | Wire existing auth and profile endpoints. Refresh `GET /auth/me` after hospital approval to load the new account and facility state. | Test the request, response, and donation workflows when Member 3 routes land. |
 | Member 4 | Wire admin analytics, hospital picker and approval. The approval action accepts an empty body. | Refresh the hospital picker after approval. |
 
-Member 2's donor request detail requires donor access to `GET /requests/:id`.
-The current contract grants access to the owning approved hospital and admins.
-Member 3 and Member 2 need to agree on donor visibility and a safe response
-shape before enabling the donor view. The donor history calls
-`GET /responses/me` and `GET /donations/me` also need Member 3 contracts
-for pagination and owner-scoped DTOs. Treat these as pending contracts.
+Donors can read `GET /requests/:id` for a visible, published request of their
+own blood group that is active, or any request they responded to. The donor DTO
+is the browse summary plus `myResponse` and omits status history. The donor
+history calls `GET /responses/me` and `GET /donations/me` are paginated and
+owner-scoped. Member 3 proposed both in [REQUEST_COORDINATION.md](REQUEST_COORDINATION.md);
+Member 2 should confirm the shapes.
 The hospital profile's optional `area` is a neighbourhood label. If a request
 needs its own area, agree on the request payload and store it on the request
 so later hospital profile edits cannot change historical request locations.
@@ -1104,3 +1106,5 @@ return `404`, and invalid bodies return `422`.
 - Member 3 handoff. Confirmations identify donor profiles using `donorId`. Units are positive integers and a partial total can fulfill. Active staff of the owning approved hospital are the only writers. Optional note is capped at 250 characters. The 200 DTO uses a compact request, recorded donations and an `alreadyFulfilled` replay flag, replacing the standalone `unitsFulfilled` and `fulfilledAt` fields. Replay returns the existing outcome for any syntactically valid confirmations. Open requests record both transitions. Accepted responses stay accepted, Donations represent confirmations, and confirmed donors each get one transactional notification. Audit snapshots contain status only. Expiry is checked during the transaction, and the expiry status is left to the expiry workflow. A donation collision without a committed fulfilled outcome returns `409`.
 
 - Hospital approval and integration handoff. Added current route readiness, pending donor access and history contracts, and the approval audit and retry behavior.
+
+- Member 3 routes. Mounted request lifecycle, responses, fulfillment and notification routes. Donor read access to `GET /requests/:id`, `meta.unreadCount` on notification lists, optional cancellation `note`, `GET /responses/me`, `GET /donations/me` and the admin expiry sweep. Details in REQUEST_COORDINATION.md.

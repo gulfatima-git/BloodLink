@@ -18,6 +18,8 @@ export const NOTIFICATION_TYPES = Object.freeze([
   'requestFulfilled',
   'requestCancelled',
   'requestExpired',
+  'requestPublished',
+  'donorResponded',
 ]);
 export const AUDIT_ENTITY_MODELS = Object.freeze({
   user: 'User',

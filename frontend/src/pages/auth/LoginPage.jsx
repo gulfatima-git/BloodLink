@@ -32,7 +32,7 @@ export function LoginPage() {
     setPending(true)
     try {
       const user = await login({ email: form.email.trim(), password: form.password })
-      toast.success(`Signed in as ${user.fullName}`)
+      toast.success(`Signed in as ${user.fullName || user.email}`)
       navigate(homePathForRole(user.role), { replace: true })
     } catch (error) {
       setErrors(getFieldErrors(error))

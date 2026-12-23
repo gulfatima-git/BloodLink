@@ -15,7 +15,7 @@ import { CONTACT_PREFERENCES, contactPreferenceLabel } from '@/constants/contact
 import { locationForArea } from '@/constants/areas'
 import * as donorService from '@/services/donorService'
 import { getErrorMessage, getFieldErrors } from '@/utils/errors'
-import { useMockData } from '@/utils/env'
+import { isMockDataEnabled } from '@/utils/env'
 import { formatDateTime } from '@/utils/format'
 import { validateDonorProfile } from '@/utils/validators'
 
@@ -61,7 +61,7 @@ export function DonorProfilePage() {
   async function onSubmit(event) {
     event.preventDefault()
     const location = locationForArea(form.city, form.area)
-    const nameOnly = !useMockData() && savedForm &&
+    const nameOnly = !isMockDataEnabled() && savedForm &&
       Object.keys(form).every((key) => key === 'fullName' || form[key] === savedForm[key])
     const name = form.fullName.trim()
     const nextErrors = nameOnly

@@ -50,6 +50,10 @@ first clicks conflict inside MongoDB and the driver retries the transaction, whi
 row and replays it. The `open → matched` update is conditional on `status: 'open'`, so two donors
 accepting at once produce one history entry.
 
+## Drafts and publication
+
+Pending and approved hospital staff can save drafts. Pending staff can list, read and edit only their own drafts. Approval gates publication. The server rechecks the deadline and writes the state transition and audit record in one transaction. Publication notifications run only after the update commits. Active request creation still publishes directly.
+
 ## Notifications
 
 | Event | Recipients | Type |
@@ -61,8 +65,8 @@ accepting at once produce one history entry.
 | Request fulfilled | Confirmed donors (inside the transaction) and other accepted donors (after commit) | `requestFulfilled` |
 | Request expired | Hospital staff and donors with an accepted response | `requestExpired` |
 
-Notifications for a workflow event are written in the same transaction as the event, except the
-post-commit fulfillment follow-up. Publish notifications go to up to 100 matching donors
+Response, expiry and cancellation notifications commit with their workflow events. The
+publication and unconfirmed-donor fulfillment follow-up run after commit. Publication notifies up to 100 matching donors
 within the default search radius, after the request is saved. An existing database needs
 `npm run validators:apply` so it accepts `requestPublished` and `donorResponded`.
 
@@ -98,7 +102,7 @@ The browser test showed a donor acceptance on the hospital page about 14 s later
 
 ## Tests
 
-`backend/test/request-coordination.test.js` (32 tests) covers creation and validation, scope and
+`backend/test/request-coordination.test.js` (34 tests) covers creation and validation, scope and
 visibility rules, concurrent duplicate responses, transitions, cancellation, fulfillment through
 HTTP, read-time and persisted expiry, notification privacy and read state, donor history, and
 suspended accounts. It needs a replica set:
@@ -122,3 +126,10 @@ Remove-Item Env:BLOODLINK_REQUESTS_TEST_URI
 On Atlas the database user must be able to create and drop databases (for example
 `readWriteAnyDatabase` on a test cluster). A user limited to `bloodlink_dev` cannot run it.
 Never point the test at a database whose data you want to keep.
+
+## Local pre-deployment verification
+
+- All 191 backend tests passed across 17 suites using an isolated MongoDB replica set. All three replica-set test groups ran, including concurrency, rollback and seeded geospatial checks.
+- The synthetic database used all eight strict collection validators and the fixture indexes. Reapplying validators reported all eight already current. A real HTTP walkthrough verified registration, draft visibility, approval, publication, matching, notifications, recipient-only read state, donor response, fulfillment and analytics.
+- With frontend mocks disabled, the browser verified pending-hospital sign-in, saving and editing a draft, the disabled publish action before approval, and admin radius filtering. The 10 km map showed 42 matches split into 23 and 19; reducing the radius to 5 km showed 23 matches.
+- The frontend production build and lint completed. Lint still reports warnings. The existing target database must have the latest validators applied as part of deployment.

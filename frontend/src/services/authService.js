@@ -1,6 +1,6 @@
 import * as mock from '@/mocks/authMock'
 import { api, unwrap } from '@/services/api'
-import { useMockData } from '@/utils/env'
+import { isMockDataEnabled } from '@/utils/env'
 import { clearSession, setSession } from '@/utils/session'
 import { apiError } from '@/utils/errors'
 
@@ -15,10 +15,15 @@ function storeAuth(result) {
 }
 
 export async function login(payload) {
-  const result = useMockData()
-    ? await mock.login(payload)
-    : await unwrap(api.post('/auth/login', { email: payload.email, password: payload.password }))
-  return storeAuth(result)
+  if (isMockDataEnabled()) return storeAuth(await mock.login(payload))
+  const result = storeAuth(await unwrap(api.post('/auth/login', { email: payload.email, password: payload.password })))
+  try {
+    const profile = await getMe()
+    return { ...result, data: { ...result.data, user: profile.data } }
+  } catch (error) {
+    clearSession()
+    throw error
+  }
 }
 
 function registrationBody(payload) {
@@ -48,18 +53,18 @@ function registrationBody(payload) {
 }
 
 export async function register(payload) {
-  if (useMockData()) return storeAuth(await mock.register(payload))
+  if (isMockDataEnabled()) return storeAuth(await mock.register(payload))
   return unwrap(api.post('/auth/register', registrationBody(payload)))
 }
 
 export async function getMe() {
-  if (useMockData()) return mock.getMe()
+  if (isMockDataEnabled()) return mock.getMe()
   return unwrap(api.get('/auth/me'))
 }
 
 export async function logout() {
   try {
-    if (useMockData()) await mock.logout()
+    if (isMockDataEnabled()) await mock.logout()
     else await unwrap(api.post('/auth/logout'))
   } catch (error) {
     clearSession()
@@ -71,12 +76,12 @@ export async function logout() {
 }
 
 export function getDemoAccounts() {
-  if (!useMockData()) return []
+  if (!isMockDataEnabled()) return []
   return mock.getDemoAccounts()
 }
 
 export async function resetDemoData() {
-  if (!useMockData()) {
+  if (!isMockDataEnabled()) {
     throw apiError(400, 'Demo data reset is available only while VITE_USE_MOCK_DATA=true.')
   }
   return mock.resetDemoData()

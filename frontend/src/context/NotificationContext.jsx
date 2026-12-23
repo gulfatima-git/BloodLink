@@ -9,11 +9,12 @@ const POLL_MS = 20000
 
 export function NotificationProvider({ children }) {
   const { user } = useAuth()
+  const inboxUserId = user?.accountStatus === 'active' && user.role !== 'admin' ? user.id : null
   const [items, setItems] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
 
   const load = useCallback(async () => {
-    if (!user) {
+    if (!inboxUserId) {
       setItems([])
       setUnreadCount(0)
       return
@@ -28,7 +29,7 @@ export function NotificationProvider({ children }) {
       const unread = await notificationService.listNotifications({ unread: true, limit: 1 })
       setUnreadCount(unread.meta?.total ?? data.filter((item) => !item.isRead).length)
     }
-  }, [user])
+  }, [inboxUserId])
 
   const poll = useCallback(async () => {
     try {
@@ -42,7 +43,7 @@ export function NotificationProvider({ children }) {
     poll()
   }, [poll])
 
-  usePolling(poll, POLL_MS, Boolean(user))
+  usePolling(poll, POLL_MS, Boolean(inboxUserId))
 
   async function markRead(id) {
     await notificationService.markNotificationRead(id)

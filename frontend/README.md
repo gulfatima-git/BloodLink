@@ -321,7 +321,7 @@ The SRS table allows `GET /requests/:id` for the hospital owner and admin only. 
 Rules the API should enforce:
 
 - An unapproved hospital (`approvalStatus` not `approved`) gets `403` if it sends `open`.
-- Edit only while the effective status is `draft` or `open`. Blood group cannot change after publish.
+- Pending and approved staff can save a draft. Only the owning approved hospital can publish it. Edit units, urgency and deadline while the request is `draft` or `open`.
 - Cancel needs a note of at least 3 characters. Cancel is rejected for fulfilled or expired requests, and `409` if already cancelled.
 - Units are an integer from 1 to 20. Notes are at most 300 characters. A GeoJSON Point is required.
 - Publishing needs `expiresAt` in the future.
@@ -412,7 +412,7 @@ Notification types the frontend expects:
 
 The type names are provisional. The SRS requires a type and a message but does not list these values.
 
-`src/context/NotificationContext.jsx` polls every 45 seconds. Realtime sockets (FR-19) are optional later work. The UI does not open a socket.
+`src/context/NotificationContext.jsx` polls every 20 seconds. The hospital request detail polls every 15 seconds while the request is active. Polling pauses in background tabs and refreshes on focus.
 
 Service files to connect:
 
@@ -461,7 +461,7 @@ Reuse:
 - `getAnalytics` and `approveHospital` from `src/services/adminService.js`
 - Components in `src/components/ui` and `src/components/common`
 
-Do not add a second Axios client or a second login page. Maps and charts stay in the admin module. This frontend does not include Leaflet or a chart library. Donor locations on a map must stay approximate.
+The admin module uses Leaflet and Recharts. The donor map shows the request site and search radius with aggregate counts in five-kilometre distance bands. Match results omit individual donor coordinates.
 
 `/admin/dashboard` currently renders `AdminPlaceholderPage`.
 

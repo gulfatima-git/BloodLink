@@ -1,9 +1,9 @@
 import * as mock from '@/mocks/matchingMock'
 import { api, unwrap } from '@/services/api'
-import { useMockData } from '@/utils/env'
+import { isMockDataEnabled } from '@/utils/env'
 
 export async function getMatches(requestId, radiusKm, params = {}) {
-  if (useMockData()) return mock.getMatches(requestId, radiusKm, params)
+  if (isMockDataEnabled()) return mock.getMatches(requestId, radiusKm, params)
   const result = await unwrap(
     api.get(`/requests/${requestId}/matches`, {
       params: { radiusKm, ...params },

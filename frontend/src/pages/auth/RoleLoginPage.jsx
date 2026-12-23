@@ -58,7 +58,7 @@ export function RoleLoginPage() {
         return
       }
       setUser(user)
-      toast.success(`Signed in as ${user.fullName}`)
+      toast.success(`Signed in as ${user.fullName || user.email}`)
       navigate(homePathForRole(user.role), { replace: true })
     } catch (error) {
       setErrors(getFieldErrors(error))

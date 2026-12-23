@@ -86,6 +86,7 @@ export function HospitalRequestFormPage() {
 
   async function save(event) {
     event.preventDefault()
+    const draft = !editing && (!approved || event.nativeEvent.submitter?.value === 'draft')
     const expiresAt = new Date(form.expiresAt)
     const expiryIso = Number.isFinite(expiresAt.getTime()) ? expiresAt.toISOString() : ''
     const units = Number(form.units)
@@ -115,16 +116,12 @@ export function HospitalRequestFormPage() {
       toast.info('Change a field before saving.')
       return
     }
-    if (!editing && !approved) {
-      toast.error('This hospital cannot publish until an administrator approves it.')
-      return
-    }
     setPending('save')
     try {
       const result = editing
         ? await requestService.updateRequest(requestId, payload)
-        : await requestService.createRequest(payload)
-      toast.success(editing ? 'Request updated' : 'Request published')
+        : await requestService.createRequest(payload, { draft })
+      toast.success(editing ? 'Request updated' : draft ? 'Draft saved' : 'Request published')
       navigate(`/hospital/requests/${result.data.id}`)
     } catch (saveError) {
       setErrors(getFieldErrors(saveError))
@@ -161,7 +158,7 @@ export function HospitalRequestFormPage() {
             >
               <div className="grid gap-4 sm:grid-cols-3">
                 <FormField label="Blood group" htmlFor="bloodGroup" error={errors.bloodGroup} required>
-                  <Select value={form.bloodGroup || undefined} onValueChange={(value) => setForm({ ...form, bloodGroup: value })} disabled={storedStatus === 'open'}>
+                  <Select value={form.bloodGroup} onValueChange={(value) => setForm({ ...form, bloodGroup: value })} disabled={editing}>
                     <SelectTrigger id="bloodGroup" aria-invalid={Boolean(errors.bloodGroup)}>
                       <SelectValue placeholder="Select group" />
                     </SelectTrigger>
@@ -189,9 +186,16 @@ export function HospitalRequestFormPage() {
                 <LocationFields city={form.city} area={form.area} errors={errors} onChange={(next) => setForm((current) => ({ ...current, ...next }))} />
               )}
               <div className="flex flex-wrap gap-2">
-                <Button type="submit" disabled={pending !== '' || (!editing && !approved)}>
+                {(editing || approved) && (
+                <Button type="submit" disabled={pending !== ''}>
                   {pending === 'save' ? 'Saving…' : editing ? 'Save changes' : 'Publish request'}
                 </Button>
+                )}
+                {!editing && (
+                  <Button type="submit" value="draft" variant={approved ? 'outline' : 'default'} disabled={pending !== ''}>
+                    Save draft
+                  </Button>
+                )}
               </div>
               {storedStatus === 'open' ? (
                 <p className="text-xs text-muted-foreground">Blood group stays locked after publishing. Use cancel on the detail page to close the request.</p>

@@ -6,6 +6,6 @@ export function apiBaseUrl() {
  * Mock mode is on only when the flag is exactly "true".
  * Any other value, including an empty string, uses the real API and never falls back.
  */
-export function useMockData() {
+export function isMockDataEnabled() {
   return import.meta.env.VITE_USE_MOCK_DATA === 'true'
 }

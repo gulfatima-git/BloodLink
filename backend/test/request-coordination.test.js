@@ -148,6 +148,56 @@ integration('request coordination on a real replica set', () => {
   const respond = (who, id, status) =>
     request(app).post(`/api/v1/requests/${id}/responses`).set(auth(who)).send({ status });
 
+  test('pending hospital saves and edits a private draft, then publishes after approval', async () => {
+    const path = '/api/v1/requests';
+    const staff = auth('staffPending');
+    await request(app).post(path + '/drafts').set(auth('donor1')).send(validBody()).expect(403);
+    const draft = await request(app).post(path + '/drafts').set(staff)
+      .send(validBody({ location: point(67, 24.9) })).expect(201);
+    expect(draft.body.data.status).toBe('draft');
+    const draftPath = path + '/' + draft.body.data.id;
+    await request(app).get(draftPath).set(auth('donor1')).expect(404);
+    await request(app).patch(draftPath).set(auth('staffA')).send({ units: 3 }).expect(404);
+    await request(app).post(draftPath + '/publish').set(staff).expect(403);
+    await request(app).get(draftPath).set(staff).expect(200);
+    const mine = await request(app).get(path).query({ scope: 'mine' }).set(staff).expect(200);
+    expect(mine.body.data.map(({ id }) => id)).toEqual([draft.body.data.id]);
+    await request(app).patch(draftPath).set(staff).send({ units: 3 }).expect(200);
+    expect(await models.Notification.countDocuments({ type: 'requestPublished' })).toBe(0);
+
+    const hospital = await models.Hospital.findOne({ staffUserIds: ids.staffPending });
+    await request(app).patch('/api/v1/admin/hospitals/' + hospital.id + '/approve')
+      .set(auth('admin')).send({}).expect(200);
+    await request(app).post(draftPath + '/publish').set(auth('staffA')).expect(404);
+    const publishing = await Promise.all([
+      request(app).post(draftPath + '/publish').set(staff),
+      request(app).post(draftPath + '/publish').set(staff),
+    ]);
+    expect(publishing.map(({ status }) => status).sort()).toEqual([200, 409]);
+    const published = publishing.find(({ status }) => status === 200);
+    expect(published.body.data).toMatchObject({ units: 3, status: 'open' });
+    expect(published.body.data.statusHistory.map(({ status }) => status)).toEqual(['draft', 'open']);
+    expect(await models.Notification.countDocuments({ type: 'requestPublished' })).toBe(2);
+    await request(app).get(draftPath).set(auth('donor1')).expect(200);
+  });
+
+  test('admin distribution covers all eligible matches without returning donor coordinates', async () => {
+    const id = await createOpen();
+    await donor('nearby', 'O+', { location: point(67, 24.95) });
+    await donor('private', 'O+', { locationVisible: false });
+    const path = '/api/v1/requests/' + id + '/matches';
+    const report = await request(app).get(path).query({ radiusKm: 15, limit: 1 })
+      .set(auth('admin')).expect(200);
+    expect(report.body.data).toHaveLength(1);
+    expect(report.body.data[0]).not.toHaveProperty('approximateLocation');
+    expect(report.body.meta.distanceBands).toEqual([
+      { fromKm: 0, toKm: 5, count: 1 },
+      { fromKm: 10, toKm: 15, count: 2 },
+    ]);
+    const hospital = await request(app).get(path).set(auth('staffA')).expect(200);
+    expect(hospital.body.meta).not.toHaveProperty('distanceBands');
+  });
+
   describe('creation (FR-04, FR-05, T-02, T-03)', () => {
     test('approved hospital creates an open request with history and audit', async () => {
       const res = await request(app).post('/api/v1/requests').set(auth('staffA')).send(validBody());

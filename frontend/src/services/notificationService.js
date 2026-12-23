@@ -1,6 +1,6 @@
 import * as mock from '@/mocks/notificationMock'
 import { api, unwrap } from '@/services/api'
-import { useMockData } from '@/utils/env'
+import { isMockDataEnabled } from '@/utils/env'
 
 function presentNotification(item) {
   return {
@@ -11,7 +11,7 @@ function presentNotification(item) {
 }
 
 export async function listNotifications(params = {}) {
-  if (useMockData()) {
+  if (isMockDataEnabled()) {
     const mockParams = { ...params }
     if (params.unread != null) mockParams.unreadOnly = params.unread
     delete mockParams.unread
@@ -26,7 +26,7 @@ export async function listNotifications(params = {}) {
 }
 
 export function markNotificationRead(notificationId) {
-  if (useMockData()) return mock.markNotificationRead(notificationId)
+  if (isMockDataEnabled()) return mock.markNotificationRead(notificationId)
   return unwrap(api.patch(`/notifications/${notificationId}/read`))
 }
 

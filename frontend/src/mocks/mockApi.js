@@ -426,8 +426,18 @@ export async function getMatches(requestId, radiusKm = 15, params = {}) {
   const status = effectiveRequestStatus(request)
   const matches = findPotentialMatches(db, request, radius)
   const page = paginate(matches, { page: params.page || 1, limit: params.limit || 10 })
+  const counts = new Map()
+  if (user.role === ROLES.ADMIN) {
+    for (const match of matches) {
+      const fromKm = Math.min(Math.floor(match.distanceKm / 5), Math.ceil(radius / 5) - 1) * 5
+      counts.set(fromKm, (counts.get(fromKm) ?? 0) + 1)
+    }
+  }
   return ok(page.data, {
     ...page.meta,
+    ...(user.role === ROLES.ADMIN && {
+      distanceBands: [...counts].sort(([a], [b]) => a - b).map(([fromKm, count]) => ({ fromKm, toKm: Math.min(fromKm + 5, radius), count })),
+    }),
     radiusKm: radius,
     requestStatus: status,
     disclaimer: 'Potential matches only. BloodLink does not medically approve a donor.',

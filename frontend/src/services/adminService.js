@@ -1,7 +1,7 @@
 import * as mock from '@/mocks/adminMock'
 import { api, unwrap } from '@/services/api'
 import { apiError } from '@/utils/errors'
-import { useMockData } from '@/utils/env'
+import { isMockDataEnabled } from '@/utils/env'
 import { normalizeAnalytics } from '@/utils/adminAnalytics'
 
 // Screens whose endpoint is not in docs/API_CONTRACT.md show this message instead of guessing a URL.
@@ -14,16 +14,16 @@ const missing = (screen, endpoint) => () => {
 
 // GET /admin/analytics?from=&to= (contract). range = { from, to } as ISO strings.
 export async function getAnalytics(range = {}) {
-  const result = useMockData() ? await mock.getAnalytics(range) : await unwrap(api.get('/admin/analytics', { params: range }))
+  const result = isMockDataEnabled() ? await mock.getAnalytics(range) : await unwrap(api.get('/admin/analytics', { params: range }))
   return { ...result, data: normalizeAnalytics(result.data) }
 }
 
 // PATCH /admin/hospitals/:id/approve (contract). note is optional and audit-only.
 export const approveHospital = (id, note) =>
-  useMockData() ? mock.approveHospital(id) : unwrap(api.patch(`/admin/hospitals/${id}/approve`, note ? { note } : {}))
+  isMockDataEnabled() ? mock.approveHospital(id) : unwrap(api.patch(`/admin/hospitals/${id}/approve`, note ? { note } : {}))
 
 export const rejectHospital = (id, note) =>
-  useMockData() ? mock.rejectHospital(id) : unwrap(api.patch(`/admin/hospitals/${id}/reject`, note ? { note } : {}))
+  isMockDataEnabled() ? mock.rejectHospital(id) : unwrap(api.patch(`/admin/hospitals/${id}/reject`, note ? { note } : {}))
 
 // Loads up to 5 pages of 100 rows (limit 100 is the contract maximum).
 async function fetchPages(path, params, maxPages = 5) {
@@ -41,16 +41,16 @@ async function listAllRequests() {
   const data = await fetchPages('/requests', { scope: 'all', sort: '-createdAt' })
   return { data: data.map((x) => ({ ...x, hidden: x.hidden ?? false })), meta: null }
 }
-export const listRequests = () => (useMockData() ? mock.listRequests() : listAllRequests())
+export const listRequests = () => (isMockDataEnabled() ? mock.listRequests() : listAllRequests())
 
 // GET /admin/hospitals (contract): { id, name, city, approvalStatus }
-export const listHospitals = async () => (useMockData() ? mock.listHospitals() : { data: await fetchPages('/admin/hospitals', {}), meta: null })
+export const listHospitals = async () => (isMockDataEnabled() ? mock.listHospitals() : { data: await fetchPages('/admin/hospitals', {}), meta: null })
 
 export const listUsers = async () =>
-  useMockData() ? mock.listUsers() : { data: await fetchPages('/admin/users', {}, Infinity), meta: null }
+  isMockDataEnabled() ? mock.listUsers() : { data: await fetchPages('/admin/users', {}, Infinity), meta: null }
 export const setUserStatus = (id, status) =>
-  useMockData() ? mock.setUserStatus(id, status) : unwrap(api.patch(`/admin/users/${id}/status`, { accountStatus: status }))
+  isMockDataEnabled() ? mock.setUserStatus(id, status) : unwrap(api.patch(`/admin/users/${id}/status`, { accountStatus: status }))
 export const setRequestHidden = (id, hidden) =>
-  useMockData() ? mock.setRequestHidden(id, hidden) : unwrap(api.patch(`/admin/requests/${id}/visibility`, { hidden }))
+  isMockDataEnabled() ? mock.setRequestHidden(id, hidden) : unwrap(api.patch(`/admin/requests/${id}/visibility`, { hidden }))
 export const listAuditLogs = async () =>
-  useMockData() ? mock.listAuditLogs() : { data: await fetchPages('/admin/audit-logs', {}, Infinity), meta: null }
+  isMockDataEnabled() ? mock.listAuditLogs() : { data: await fetchPages('/admin/audit-logs', {}, Infinity), meta: null }

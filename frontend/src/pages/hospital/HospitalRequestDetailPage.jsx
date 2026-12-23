@@ -39,17 +39,21 @@ export function HospitalRequestDetailPage() {
   const [pending, setPending] = useState('')
 
   const requestState = useLoad(useCallback(() => requestService.getRequest(requestId), [requestId]), [requestId])
-  const matchState = useLoad(
-    useCallback(() => matchingService.getMatches(requestId, Number(radius)), [requestId, radius]),
-    [requestId, radius],
-  )
-  const responseState = useLoad(useCallback(() => responseService.listResponses(requestId), [requestId]), [requestId])
   const request = requestState.data
+  const live = request?.status === 'open' || request?.status === 'matched'
+  const showResponses = Boolean(request && request.status !== 'draft')
+  const matchState = useLoad(
+    useCallback(() => live ? matchingService.getMatches(requestId, Number(radius)) : Promise.resolve(null), [requestId, radius, live]),
+    [requestId, radius, live],
+  )
+  const responseState = useLoad(
+    useCallback(() => showResponses ? responseService.listResponses(requestId) : Promise.resolve(null), [requestId, showResponses]),
+    [requestId, showResponses],
+  )
   const editable = request && (request.status === 'draft' || request.status === 'open')
-  const cancellable = request && (request.status === 'draft' || request.status === 'open' || request.status === 'matched')
+  const cancellable = request?.status === 'open' || request?.status === 'matched'
   const accepted = (responseState.data || []).filter((item) => item.status === 'accepted')
   const approved = user?.hospital?.approvalStatus === 'approved'
-  const live = request && (request.status === 'open' || request.status === 'matched')
   const unitsValue = Number(fulfillUnits)
   const unitsValid = Number.isInteger(unitsValue) && unitsValue >= 1 && unitsValue <= (request?.units || 0)
 
@@ -65,19 +69,9 @@ export function HospitalRequestDetailPage() {
   async function publish() {
     setPending('publish')
     try {
-      await requestService.publishRequest(requestId, {
-        bloodGroup: request.bloodGroup,
-        units: request.units,
-        urgency: request.urgency,
-        city: request.city,
-        area: request.area,
-        location: request.location,
-        notes: request.notes,
-        expiresAt: request.expiresAt,
-      })
+      await requestService.publishRequest(requestId)
       toast.success('Request published')
       await requestState.reload()
-      await matchState.reload()
       await inbox.refresh()
     } catch (error) {
       toast.error(getErrorMessage(error))
@@ -180,8 +174,8 @@ export function HospitalRequestDetailPage() {
             <Tabs defaultValue="details">
               <TabsList>
                 <TabsTrigger value="details">Details</TabsTrigger>
-                <TabsTrigger value="matches">Potential donors</TabsTrigger>
-                <TabsTrigger value="responses">Responses</TabsTrigger>
+                <TabsTrigger value="matches" disabled={!live}>Potential donors</TabsTrigger>
+                <TabsTrigger value="responses" disabled={!showResponses}>Responses</TabsTrigger>
                 <TabsTrigger value="history">Status history</TabsTrigger>
               </TabsList>
               <TabsContent value="details">

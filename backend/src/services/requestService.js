@@ -159,7 +159,7 @@ export async function loadRequestHospitalId(req) {
 
 // ---------- create ----------
 
-export async function createRequest({ caller, hospitalId, body }) {
+export async function createRequest({ caller, hospitalId, body, status = 'open' }) {
   const now = new Date();
   const created = await BloodRequest.db.transaction(async (session) => {
     const [request] = await BloodRequest.create(
@@ -168,10 +168,10 @@ export async function createRequest({ caller, hospitalId, body }) {
           ...body,
           hospitalId,
           createdBy: caller.id,
-          status: 'open',
+          status,
           hidden: false,
           statusHistory: [
-            historyEntry(null, 'open', { actorId: caller.id, at: now, note: 'Request published' }),
+            historyEntry(null, status, { actorId: caller.id, at: now }),
           ],
         },
       ],
@@ -182,7 +182,7 @@ export async function createRequest({ caller, hospitalId, body }) {
         actorId: caller.id,
         requestId: request._id,
         from: null,
-        to: 'open',
+        to: status,
         at: now,
         action: 'request.created',
       },
@@ -190,10 +190,35 @@ export async function createRequest({ caller, hospitalId, body }) {
     );
     return request.toObject();
   });
-  await notifyPotentialDonors(created).catch((error) =>
+  if (status === 'open') await sendPublishNotifications(created);
+  return toManagerRequestDTO(created, now);
+}
+
+export async function publishDraft({ caller, requestId }) {
+  const now = new Date();
+  const request = await BloodRequest.db.transaction(async (session) => {
+    const updated = await BloodRequest.findOneAndUpdate(
+      { _id: requestId, status: 'draft', hidden: false, expiresAt: { $gt: now } },
+      {
+        $set: { status: 'open' },
+        $push: { statusHistory: historyEntry('draft', 'open', { actorId: caller.id, at: now }) },
+      },
+      { session, returnDocument: 'after', runValidators: true },
+    ).lean();
+    if (!updated) throw conflict('Only visible drafts with a future deadline can be published');
+    await auditStatusChange({
+      actorId: caller.id, requestId, from: 'draft', to: 'open', at: now,
+    }, { session });
+    return updated;
+  });
+  await sendPublishNotifications(request);
+  return toManagerRequestDTO(request, now);
+}
+
+function sendPublishNotifications(request) {
+  return notifyPotentialDonors(request).catch((error) =>
     console.error('Request publish notifications failed:', error.message),
   );
-  return toManagerRequestDTO(created, now);
 }
 
 /**
@@ -231,6 +256,9 @@ export async function listRequests({ caller, query }) {
   let donor = null;
   let managerView = false;
 
+  const pendingHospital = caller.role === 'hospital' && caller.accountStatus === 'pending';
+  if (pendingHospital && scope !== 'mine') throw forbidden('Hospital approval required');
+
   if (scope === 'open') {
     clauses.push({ hidden: false }, activeFilter(now));
     if (caller.role === 'donor') {
@@ -241,9 +269,12 @@ export async function listRequests({ caller, query }) {
     }
   } else if (scope === 'mine') {
     if (caller.role !== 'hospital') throw forbidden();
-    const hospital = await findApprovedHospitalFor(caller.id);
+    const hospital = pendingHospital
+      ? await Hospital.findOne({ staffUserIds: caller.id, approvalStatus: 'pending' }).select('_id').lean()
+      : await findApprovedHospitalFor(caller.id);
     if (!hospital) throw forbidden('Hospital approval required');
     clauses.push({ hospitalId: hospital._id });
+    if (pendingHospital) clauses.push({ status: 'draft' });
     managerView = true;
   } else {
     if (caller.role !== 'admin') throw forbidden('Admin access required');
@@ -302,10 +333,11 @@ export async function getRequest({ caller, requestId }) {
   if (caller.role === 'admin') return toManagerRequestDTO(request, now);
 
   if (caller.role === 'hospital') {
+    if (caller.accountStatus === 'pending' && request.status !== 'draft') throw notFound(NOT_FOUND);
     const hospital = await Hospital.exists({
       _id: request.hospitalId,
       staffUserIds: caller.id,
-      approvalStatus: 'approved',
+      approvalStatus: caller.accountStatus === 'pending' ? 'pending' : 'approved',
     });
     if (!hospital) throw notFound(NOT_FOUND);
     return toManagerRequestDTO(request, now);
@@ -330,13 +362,20 @@ export async function getRequest({ caller, requestId }) {
 const NOT_UPDATABLE = 'Request cannot be updated in its current state';
 
 export async function updateRequest({ caller, requestId, body }) {
-  if (body.status === 'cancelled') return cancelRequest({ caller, requestId, note: body.note });
+  const draftOnly = caller.role === 'hospital' && caller.accountStatus === 'pending';
+  if (body.status === 'cancelled') {
+    if (draftOnly) throw forbidden('Hospital approval required');
+    return cancelRequest({ caller, requestId, note: body.note });
+  }
   const now = new Date();
-  const before = await BloodRequest.findById(requestId).select('units urgency expiresAt').lean();
-  if (!before) throw notFound(NOT_FOUND);
   const updated = await BloodRequest.db.transaction(async (session) => {
+    const before = await BloodRequest.findById(requestId).select('units urgency expiresAt status').session(session).lean();
+    if (!before) throw notFound(NOT_FOUND);
+    if (before.status !== 'draft' && (draftOnly || before.status !== 'open' || before.expiresAt <= now)) {
+      throw conflict(NOT_UPDATABLE);
+    }
     const result = await BloodRequest.findOneAndUpdate(
-      { _id: requestId, status: 'open', expiresAt: { $gt: now } },
+      { _id: requestId, status: before.status },
       { $set: body },
       { session, returnDocument: 'after', runValidators: true },
     ).lean();

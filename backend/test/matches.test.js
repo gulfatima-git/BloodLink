@@ -194,6 +194,7 @@ test('admin can read matches with safe fields and deterministic paginated distan
   aggregate.mockResolvedValue([
     {
       count: [{ total: 11 }],
+      distanceBands: [{ _id: 0, count: 7 }, { _id: 1, count: 4 }],
       matches: [
         {
           _id: id,
@@ -216,7 +217,11 @@ test('admin can read matches with safe fields and deterministic paginated distan
       data: [
         { donorId: id, bloodGroup: 'O+', city: 'Karachi', availability: true, distanceKmApprox: 2 },
       ],
-      meta: { page: 2, limit: 5, total: 11, totalPages: 3, radiusKm: 10, ...preliminaryMeta },
+      meta: {
+        page: 2, limit: 5, total: 11, totalPages: 3, radiusKm: 10,
+        distanceBands: [{ fromKm: 0, toKm: 5, count: 7 }, { fromKm: 5, toKm: 10, count: 4 }],
+        ...preliminaryMeta,
+      },
     })
     .expect(({ text }) => {
       expect(text).not.toMatch(

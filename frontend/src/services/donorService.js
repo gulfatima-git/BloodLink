@@ -1,6 +1,6 @@
 import * as mock from '@/mocks/donorMock'
 import { api, unwrap } from '@/services/api'
-import { useMockData } from '@/utils/env'
+import { isMockDataEnabled } from '@/utils/env'
 
 function asDonorRecord(data) {
   const donor = data?.donor || data || {}
@@ -19,13 +19,13 @@ function asDonorRecord(data) {
 }
 
 export async function getMyProfile() {
-  if (useMockData()) return mock.getMyProfile()
+  if (isMockDataEnabled()) return mock.getMyProfile()
   const result = await unwrap(api.get('/donors/me'))
   return { ...result, data: asDonorRecord(result.data) }
 }
 
 export function updateMyProfile(payload) {
-  if (useMockData()) return mock.updateMyProfile(payload)
+  if (isMockDataEnabled()) return mock.updateMyProfile(payload)
   const available = payload.availability === true || payload.availability === 'available'
   const body = {
     ...(payload.fullName?.trim() && { fullName: payload.fullName }),

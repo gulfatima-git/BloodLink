@@ -1,6 +1,6 @@
 import * as mock from '@/mocks/requestMock'
 import { api, unwrap } from '@/services/api'
-import { useMockData } from '@/utils/env'
+import { isMockDataEnabled } from '@/utils/env'
 import { effectiveRequestStatus } from '@/constants/requestStatus'
 
 function listQuery(params = {}) {
@@ -31,7 +31,7 @@ function presentRequest(request) {
 }
 
 export async function listRequests(params = {}) {
-  if (useMockData()) {
+  if (isMockDataEnabled()) {
     const mockParams = { ...params }
     if (params.scope === 'open' && !params.status) mockParams.status = 'active'
     delete mockParams.scope
@@ -44,7 +44,7 @@ export async function listRequests(params = {}) {
 }
 
 export async function getRequest(requestId) {
-  if (useMockData()) return mock.getRequest(requestId)
+  if (isMockDataEnabled()) return mock.getRequest(requestId)
   const result = await unwrap(api.get(`/requests/${requestId}`))
   return { ...result, data: presentRequest(result.data) }
 }
@@ -60,14 +60,14 @@ function openRequestBody(payload) {
   }
 }
 
-export async function createRequest(payload) {
-  if (useMockData()) return mock.createRequest({ ...payload, status: 'open' })
-  const result = await unwrap(api.post('/requests', openRequestBody(payload)))
+export async function createRequest(payload, { draft = false } = {}) {
+  if (isMockDataEnabled()) return mock.createRequest({ ...payload, status: draft ? 'draft' : 'open' })
+  const result = await unwrap(api.post(draft ? '/requests/drafts' : '/requests', openRequestBody(payload)))
   return { ...result, data: presentRequest(result.data) }
 }
 
 export async function updateRequest(requestId, payload) {
-  if (useMockData()) return mock.updateRequest(requestId, payload)
+  if (isMockDataEnabled()) return mock.updateRequest(requestId, payload)
   const body = {
     units: payload.units,
     urgency: payload.urgency,
@@ -78,7 +78,7 @@ export async function updateRequest(requestId, payload) {
 }
 
 export function cancelRequest(requestId, note) {
-  if (useMockData()) return mock.cancelRequest(requestId, note)
+  if (isMockDataEnabled()) return mock.cancelRequest(requestId, note)
   const body = { status: 'cancelled' }
   const trimmed = typeof note === 'string' ? note.trim() : ''
   if (trimmed) body.note = trimmed
@@ -88,7 +88,8 @@ export function cancelRequest(requestId, note) {
   }))
 }
 
-export function publishRequest(requestId, payload) {
-  if (useMockData()) return updateRequest(requestId, { ...payload, status: 'open' })
-  return Promise.reject(new Error('The API creates open requests directly. Draft publish is not available.'))
+export async function publishRequest(requestId) {
+  if (isMockDataEnabled()) return updateRequest(requestId, { status: 'open' })
+  const result = await unwrap(api.post(`/requests/${requestId}/publish`))
+  return { ...result, data: presentRequest(result.data) }
 }

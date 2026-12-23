@@ -43,10 +43,10 @@ export function authorize(...roles) {
   });
 }
 
-function findApprovedHospital(userId, hospitalId) {
+function findHospital(userId, hospitalId, allowPending = false) {
   return Hospital.findOne({
     staffUserIds: userId,
-    approvalStatus: 'approved',
+    approvalStatus: allowPending ? { $in: ['approved', 'pending'] } : 'approved',
     ...(hospitalId == null ? {} : { _id: hospitalId }),
   })
     .select('_id')
@@ -56,8 +56,22 @@ function findApprovedHospital(userId, hospitalId) {
 export const requireApprovedHospital = asyncHandler(async (req, _res, next) => {
   const user = activeCaller(req);
   if (user.role !== 'hospital') throw forbidden();
-  const hospital = await findApprovedHospital(user.id);
+  const hospital = await findHospital(user.id);
   if (!hospital) throw forbidden('Hospital approval required');
+  req.hospital = { id: String(hospital._id) };
+  return next();
+});
+
+const authorizeActiveRequestRead = authorize('hospital', 'admin', 'donor');
+export const authorizeRequestRead = (req, res, next) => {
+  if (req.user?.role === 'hospital' && req.user.accountStatus === 'pending') return next();
+  return authorizeActiveRequestRead(req, res, next);
+};
+
+export const requireDraftHospital = asyncHandler(async (req, _res, next) => {
+  if (req.user.role !== 'hospital') throw forbidden();
+  const hospital = await findHospital(req.user.id, null, true);
+  if (!hospital) throw forbidden();
   req.hospital = { id: String(hospital._id) };
   return next();
 });
@@ -65,17 +79,19 @@ export const requireApprovedHospital = asyncHandler(async (req, _res, next) => {
 /** Resolve ownership from persisted resource data. Return null for a missing resource. */
 export function requireOwnerOrAdmin(
   resolveOwnerId,
-  { ownerType = 'user', allowAdmin = true } = {},
+  { ownerType = 'user', allowAdmin = true, allowPending = false } = {},
 ) {
   if (!['user', 'hospital'].includes(ownerType)) throw new TypeError('Invalid resource owner type');
   return asyncHandler(async (req, _res, next) => {
-    const user = activeCaller(req);
+    const user = allowPending && req.user?.role === 'hospital' && req.user.accountStatus === 'pending'
+      ? req.user
+      : activeCaller(req);
     const ownerId = await resolveOwnerId(req);
     if (ownerId == null) throw notFound();
     if (allowAdmin && user.role === 'admin') return next();
     if (ownerType === 'hospital') {
       if (user.role !== 'hospital') throw forbidden();
-      const hospital = await findApprovedHospital(user.id, ownerId);
+      const hospital = await findHospital(user.id, ownerId, allowPending && user.accountStatus === 'pending');
       if (!hospital) throw notFound();
       req.hospital = { id: String(hospital._id) };
     } else if (String(ownerId) !== user.id) {

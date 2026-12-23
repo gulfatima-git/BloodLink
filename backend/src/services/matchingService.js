@@ -11,6 +11,8 @@ import { isValidCoordinates, kmToMeters } from '../utils/geo.js';
 import { toPublicDonorSummary } from '../utils/serializers.js';
 import { matchingQuerySchema } from '../validators/matching.js';
 
+const DISTRIBUTION_BAND_KM = 5;
+
 function inactiveReason(request) {
   if (request.hidden) return 'hidden';
   if (['expired', 'cancelled', 'fulfilled', 'draft'].includes(request.status)) {
@@ -74,6 +76,7 @@ export async function findMatchesForRequest(requestId, { caller, ...query } = {}
     radiusKm,
     limit,
     page,
+    includeDistribution: caller.role === 'admin',
   };
   const [result] = await Donor.aggregate(buildDonorProximityPipeline(options));
 
@@ -87,6 +90,13 @@ export async function findMatchesForRequest(requestId, { caller, ...query } = {}
     total,
     totalPages: Math.ceil(total / limit),
     radiusKm,
+    ...(options.includeDistribution && {
+      distanceBands: (result?.distanceBands ?? []).map(({ _id, count }) => ({
+        fromKm: _id * DISTRIBUTION_BAND_KM,
+        toKm: Math.min((_id + 1) * DISTRIBUTION_BAND_KM, radiusKm),
+        count,
+      })),
+    }),
     disclaimer:
       'Potential matches only. Blood bank staff must verify compatibility, screening and eligibility.',
     matchType: 'preliminary',
@@ -118,6 +128,7 @@ export function buildDonorProximityPipeline({
   limit,
   page,
   availability = true,
+  includeDistribution = false,
 }) {
   return [
     {
@@ -157,6 +168,23 @@ export function buildDonorProximityPipeline({
           { $limit: limit },
         ],
         count: [{ $count: 'total' }],
+        ...(includeDistribution && {
+          distanceBands: [
+            {
+              $group: {
+                // Include an exact radius-boundary match in the last band.
+                _id: {
+                  $min: [
+                    { $floor: { $divide: ['$distanceMeters', kmToMeters(DISTRIBUTION_BAND_KM)] } },
+                    Math.ceil(radiusKm / DISTRIBUTION_BAND_KM) - 1,
+                  ],
+                },
+                count: { $sum: 1 },
+              },
+            },
+            { $sort: { _id: 1 } },
+          ],
+        }),
       },
     },
   ];

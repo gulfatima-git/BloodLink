@@ -21,7 +21,7 @@ import { useTheme } from '@/context/ThemeContext'
 import { navigationForRole } from '@/constants/navigation'
 import { roleLabel } from '@/constants/roles'
 import { resetDemoData } from '@/services/authService'
-import { useMockData } from '@/utils/env'
+import { isMockDataEnabled } from '@/utils/env'
 import { cn } from '@/lib/utils'
 import { Bell } from 'lucide-react'
 
@@ -74,7 +74,7 @@ function NotificationMenu() {
   const { user } = useAuth()
   const { items, unreadCount, markRead } = useNotifications()
   const navigate = useNavigate()
-  if (!user || user.role === 'admin') return null
+  if (!user || user.role === 'admin' || user.accountStatus !== 'active') return null
   const inbox = user.role === 'donor' ? '/donor/notifications' : '/hospital/notifications'
 
   return (
@@ -122,7 +122,9 @@ function ShellFrame() {
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('bloodlink.sidebar') === 'collapsed')
   const [mobileOpen, setMobileOpen] = useState(false)
-  const items = navigationForRole(user?.role)
+  const items = navigationForRole(user?.role).filter(
+    (item) => user?.accountStatus === 'active' || !item.to.endsWith('/notifications'),
+  )
 
   function toggleCollapsed() {
     setCollapsed((current) => {
@@ -175,7 +177,7 @@ function ShellFrame() {
             <ApprovalBadge status={user.hospital.approvalStatus} />
           </div>
         ) : null}
-        {useMockData() ? (
+        {isMockDataEnabled() ? (
           <Button variant="outline" className="w-full" onClick={onReset}>
             {isCollapsed ? 'Reset' : 'Reset demo data'}
           </Button>

@@ -841,6 +841,68 @@
           ]
         },
         {
+          "name": "POST /requests/drafts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bloodGroup\": \"O+\",\n  \"units\": 2,\n  \"urgency\": \"urgent\",\n  \"city\": \"Karachi\",\n  \"location\": {\n    \"type\": \"Point\",\n    \"coordinates\": [\n      67.064,\n      24.903\n    ]\n  },\n  \"expiresAt\": \"2030-01-16T10:00:00.000Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/requests/drafts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "drafts"
+              ]
+            },
+            "description": "Owning pending or approved hospital staff. Saves a private draft without sending donor notifications. Copy data.id into requestId before publishing."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /requests/:id/publish",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{requestId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{requestId}}",
+                "publish"
+              ]
+            },
+            "description": "Owning approved hospital staff. Publishes a visible draft with a future expiry and notifies nearby matching donors."
+          },
+          "response": []
+        },
+        {
           "name": "GET /requests/:id",
           "request": {
             "method": "GET",

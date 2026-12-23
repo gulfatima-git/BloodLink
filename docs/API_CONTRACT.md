@@ -12,14 +12,14 @@ The examples are synthetic fixtures. Postman requests become callable as the rou
 - Use ISO 8601 UTC with milliseconds and `Z`, for example `2030-01-15T10:00:00.000Z`. The server supplies audit timestamps.
 - A GeoJSON Point contains exactly two finite numbers in `[longitude, latitude]` order. Longitude is −180 to 180 and latitude is −90 to 90. Donor input uses area-level points. Request points identify hospitals or collection sites.
 - Blood groups are `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+`, and `O-`. Availability is `available` or `unavailable`. Urgency is `routine`, `urgent`, or `critical`.
-- Request states are `draft`, `open`, `matched`, `fulfilled`, `cancelled`, and `expired`. This contract creates open requests. A first acceptance moves an open request to matched. Open and matched requests are effectively expired at `expiresAt`. Fulfilled, cancelled, and expired requests are terminal.
+- Request states are `draft`, `open`, `matched`, `fulfilled`, `cancelled`, and `expired`. Direct creation produces an open request. Hospital staff can also save drafts and publish them after approval. A first acceptance moves an open request to matched. Open and matched requests are effectively expired at `expiresAt`. Fulfilled, cancelled, and expired requests are terminal.
 
 ## Authentication
 
 - Send `Authorization: Bearer <jwt>` on protected calls. Register and login are public. Use HTTPS when deployed.
 - JWT claims include `sub` (user ID), `role` (`donor`, `hospital`, `admin`), and `accountStatus` (`pending`, `active`, `suspended`), plus `iat` and `exp` in Unix seconds.
 - Verify the JWT signature and expiry, then check current account status and ownership server-side. Derive caller IDs from the authenticated account. Public registration cannot create admins.
-- Hospital approval status is `pending`, `approved`, `rejected`, or `suspended`. Hospital workflows require active staff of an approved hospital. Missing or invalid credentials return `401`, role or account restrictions return `403`, and ownership or recipient mismatches return `404` after the role check.
+- Hospital approval status is `pending`, `approved`, `rejected`, or `suspended`. Publishing and coordination require active staff of an approved hospital. Pending staff can save, list, read and edit their own drafts. Missing or invalid credentials return `401`, role or account restrictions return `403`, and ownership or recipient mismatches return `404` after the role check.
 
 ## Envelopes and status codes
 
@@ -61,10 +61,12 @@ Match, donor response, and other shared DTOs exclude donor phone numbers, exact 
 | `GET /donors/me` | Donor | Member 1 | Member 2 |
 | `PATCH /donors/me` | Donor | Member 1 | Member 2 |
 | `GET /admin/donors/:id` | Admin | Member 1 | Member 4 |
-| `GET /requests` | Any active role | Member 3 | Member 2, Member 4 |
+| `GET /requests` | Any active role, or pending hospital staff for own drafts | Member 3 | Member 2, Member 4 |
 | `POST /requests` | Approved hospital | Member 3 | Member 2 |
-| `GET /requests/:id` | Owning approved hospital, admin, or donor (visible request) | Member 3 | Member 2, Member 4 |
+| `GET /requests/:id` | Owning hospital, admin, or donor (visible published request). Pending staff can read their own drafts. | Member 3 | Member 2, Member 4 |
 | `PATCH /requests/:id` | Owning approved hospital or admin | Member 3 | Member 2, Member 4 |
+| `POST /requests/drafts` | Owning pending or approved hospital staff | Member 3 | Member 2 |
+| `POST /requests/:id/publish` | Owning approved hospital staff | Member 3 | Member 2 |
 | `GET /requests/:id/matches?radiusKm=` | Owning approved hospital or admin (read-only) | Member 1 | Member 2, Member 4 |
 | `POST /requests/:id/responses` | Donor | Member 3 | Member 2 |
 | `GET /requests/:id/responses` | Owning approved hospital or active admin (read-only) | Member 3 | Member 2 |
@@ -113,9 +115,9 @@ describe how to wire the feature handlers as they are implemented.
 | `POST /auth/register`, `POST /auth/login` | Public. Apply rate limiting and payload validation. |
 | `GET /donors/me`, `PATCH /donors/me` | `authorize('donor')`. Scope the profile query to `req.user.id`. |
 | `GET /admin/donors/:id` | `authorize('admin')`. Fetch a donor by profile ID and use the redacted admin DTO. |
-| `GET /requests` | Any active role. For `scope=mine`, require an approved hospital and use `req.hospital.id`. For `scope=all`, require admin. |
+| `GET /requests` | Any active role. For `scope=mine`, use the hospital identified by staff membership. Pending hospitals only see drafts. For `scope=all`, require admin. |
 | `POST /requests` | `authorize('hospital')`, then `requireApprovedHospital`. Take the hospital ID from `req.hospital.id`. |
-| `GET /requests/:id`, `PATCH /requests/:id` | `authorize('hospital', 'admin')`, then `requireOwnerOrAdmin(loadRequestHospitalId, { ownerType: 'hospital' })`. |
+| `GET /requests/:id`, `PATCH /requests/:id` | Enforce resource visibility on reads and hospital ownership or admin role on edits. Pending staff only read and edit their own drafts. |
 | `GET /requests/:id/matches` | `authorize('hospital', 'admin')`, then verify hospital ownership and approval in `findMatchesForRequest`. |
 | `GET /requests/:id/responses` | `authorize('hospital', 'admin')` and hospital ownership for hospital callers. |
 | `POST /requests/:id/fulfill` | `authorize('hospital')`, then `requireOwnerOrAdmin(loadRequestHospitalId, { ownerType: 'hospital', allowAdmin: false })`. |
@@ -377,7 +379,7 @@ profile.
 
 ### `GET /requests`
 
-Browse visible requests. Default `scope=open` means effective `open` or `matched` and unexpired. `scope=mine` is hospital-only and includes that hospital's requests in any state. `scope=all` is admin-only. Filters are `bloodGroup`, `city`, `urgency`, and `status`, intersected with scope. Sort by `createdAt`, `updatedAt`, or `expiresAt`.
+Browse visible requests. Default `scope=open` means effective `open` or `matched` and unexpired. `scope=mine` is hospital-only. Approved staff see their hospital's requests in any state. Pending staff only see their own drafts. `scope=all` is admin-only. Filters are `bloodGroup`, `city`, `urgency`, and `status`, intersected with scope. Sort by `createdAt`, `updatedAt`, or `expiresAt`.
 
 **Request** `GET /api/v1/requests?page=1&limit=20&scope=open&bloodGroup=O%2B&sort=-createdAt`
 
@@ -500,6 +502,12 @@ Creates an `open` request owned by the caller's hospital. `units` is a whole num
 }
 ```
 
+### `POST /requests/drafts` and `POST /requests/:id/publish`
+
+Send the same fields as direct creation to save a draft. Pending and approved staff receive `201` with a request in `draft` state. Drafts are excluded from donor browsing, matching and publication notifications. Staff can edit units, urgency and deadline using the request patch endpoint.
+
+Publish with no body as the owning approved hospital. The request must be visible with a future deadline. This returns `200` with the open request and records the transition in status history and audit logs. Repeated publication and invalid draft states return `409`.
+
 ### `GET /requests/:id`
 
 Reads a single request within role and ownership scope. Donors use the request summary in the browse response.
@@ -550,7 +558,7 @@ Body omitted.
 
 ### `PATCH /requests/:id`
 
-Accepts text-free field edits: `units` (whole number from 1 to 100), `urgency`, and `expiresAt` on `open` requests. A separate `{ "status": "cancelled" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`.
+Accepts text-free field edits: `units` (whole number from 1 to 100), `urgency`, and `expiresAt` on `draft` or unexpired `open` requests. A separate `{ "status": "cancelled" }` body cancels an `open` or `matched` request. Other transitions use their workflow endpoints. Terminal states reject edits with `409`.
 
 **Request** `PATCH /api/v1/requests/:id`
 
@@ -601,6 +609,8 @@ Accepts text-free field edits: `units` (whole number from 1 to 100), `urgency`, 
 ```
 
 ### `GET /requests/:id/matches`
+
+Admin responses include `meta.distanceBands`, an array of nonempty `{ fromKm, toKm, count }` ranges. The five-kilometre bands cover the full matching cohort independently of pagination, with the last band capped at the chosen radius. The response contains no donor coordinates.
 
 Returns available donors with active accounts who opted in to location visibility and share the exact requested blood group. Sort by distance, then ID. Use the configured default radius when omitted. Distance is rounded to the nearest kilometer for display. Results are potential leads. The query accepts `page`, `limit`, and `radiusKm`.
 

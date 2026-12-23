@@ -5,6 +5,8 @@ import {
   authenticate,
   authorize,
   requireApprovedHospital,
+  requireDraftHospital,
+  authorizeRequestRead,
   requireOwnerOrAdmin,
 } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
@@ -15,6 +17,7 @@ import {
   getRequest,
   listRequests,
   loadRequestHospitalId,
+  publishDraft,
   setRequestVisibility,
   updateRequest,
 } from '../services/requestService.js';
@@ -37,7 +40,6 @@ import {
 export const requestsRouter = Router();
 
 const noStore = (res) => res.set('Cache-Control', 'no-store');
-const anyActiveRole = authorize('donor', 'hospital', 'admin');
 const validId = (req, _res, next) =>
   /^[a-f\d]{24}$/i.test(req.params.id) ? next() : next(badRequest('Invalid identifier'));
 const hospitalOwnerOnly = requireOwnerOrAdmin(loadRequestHospitalId, {
@@ -53,7 +55,7 @@ const sweep = asyncHandler(async (_req, _res, next) => {
 requestsRouter.get(
   '/',
   authenticate,
-  anyActiveRole,
+  authorizeRequestRead,
   validate(listRequestsQuery, 'query'),
   sweep,
   asyncHandler(async (req, res) => {
@@ -81,10 +83,38 @@ requestsRouter.post(
   }),
 );
 
+requestsRouter.post(
+  '/drafts',
+  authenticate,
+  requireDraftHospital,
+  validate(createRequestBody),
+  asyncHandler(async (req, res) => {
+    const data = await createRequest({
+      caller: req.user,
+      hospitalId: req.hospital.id,
+      body: res.locals.validated.body,
+      status: 'draft',
+    });
+    return sendSuccess(noStore(res), data, { statusCode: 201 });
+  }),
+);
+
+requestsRouter.post(
+  '/:id/publish',
+  authenticate,
+  authorize('hospital'),
+  validId,
+  hospitalOwnerOnly,
+  asyncHandler(async (req, res) => {
+    const data = await publishDraft({ caller: req.user, requestId: req.params.id });
+    return sendSuccess(noStore(res), data);
+  }),
+);
+
 requestsRouter.get(
   '/:id',
   authenticate,
-  anyActiveRole,
+  authorizeRequestRead,
   validId,
   asyncHandler(async (req, res) => {
     const data = await getRequest({ caller: req.user, requestId: req.params.id });
@@ -95,9 +125,8 @@ requestsRouter.get(
 requestsRouter.patch(
   '/:id',
   authenticate,
-  authorize('hospital', 'admin'),
   validId,
-  hospitalOwnerOrAdmin,
+  requireOwnerOrAdmin(loadRequestHospitalId, { ownerType: 'hospital', allowPending: true }),
   validate(patchRequestBody),
   asyncHandler(async (req, res) => {
     const data = await updateRequest({

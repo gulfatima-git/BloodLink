@@ -1,6 +1,6 @@
 import * as mock from '@/mocks/responseMock'
 import { api, unwrap } from '@/services/api'
-import { useMockData } from '@/utils/env'
+import { isMockDataEnabled } from '@/utils/env'
 
 function presentResponse(item) {
   return {
@@ -13,7 +13,7 @@ function presentResponse(item) {
 }
 
 export async function listResponses(requestId, params) {
-  if (useMockData()) {
+  if (isMockDataEnabled()) {
     const result = await mock.listResponses(requestId)
     if (params?.status !== 'accepted') return result
     const matches = (result.data || []).filter(({ status }) => status === 'accepted' || status === 'confirmed')
@@ -30,7 +30,7 @@ export async function listResponses(requestId, params) {
 
 /** GET /responses/me (Member 3): the donor's own responses with a request summary. */
 export async function listMyResponses(params = {}) {
-  if (useMockData()) return mock.listMyResponses(params)
+  if (isMockDataEnabled()) return mock.listMyResponses(params)
   const query = {}
   for (const key of ['page', 'limit', 'status', 'sort']) if (params[key] != null) query[key] = params[key]
   const result = await unwrap(api.get('/responses/me', { params: query }))
@@ -39,6 +39,6 @@ export async function listMyResponses(params = {}) {
 
 export function submitResponse(requestId, status) {
   const payload = { status }
-  if (useMockData()) return mock.submitResponse(requestId, payload)
+  if (isMockDataEnabled()) return mock.submitResponse(requestId, payload)
   return unwrap(api.post(`/requests/${requestId}/responses`, payload))
 }

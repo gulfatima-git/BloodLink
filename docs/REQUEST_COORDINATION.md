@@ -16,7 +16,7 @@ All routes are under `/api/v1`, use the standard envelope and return `Cache-Cont
 | `GET /requests/:id` | Owner hospital, admin, donor | Owner/admin view adds `hidden`, counts, `statusHistory` and `donations`. Donors can read a visible, published request of their own blood group that is active, or one they responded to; the donor view adds `myResponse` and omits history. Anything else returns 404. |
 | `PATCH /requests/:id` | Owner hospital or admin | Field edit (`units`, `urgency`, `expiresAt`) on an unexpired `open` request, audited as `request.updated`. `{ "status": "cancelled", "note"? }` cancels an unexpired `open`/`matched` request. Mixing the two is 422. Other states return 409. |
 | `POST /requests/:id/responses` | Donor | `accepted`, `declined` or `withdrawn`. One row per donor and request. 201 on first creation, 200 on update or identical retry. |
-| `GET /requests/:id/responses` | Owner hospital only | Adds donor `bloodGroup`, `city`, `confirmed` and `confirmedUnits`. No names, phone numbers, emails or coordinates. |
+| `GET /requests/:id/responses` | Owner hospital, or admin (read-only) | Adds donor `bloodGroup`, `city`, `confirmed` and `confirmedUnits`. No names, phone numbers, emails or coordinates. |
 | `POST /requests/:id/fulfill` | Owner hospital only | Wraps `fulfillRequest` from `fulfillmentService.js`. Body `{ confirmations: [{ donorId, units }], note? }`. Response DTO as in API_CONTRACT.md. |
 | `GET /notifications` | Any active role | Recipient-scoped. `unread=true/false`, paging, `sort=createdAt`. `meta.unreadCount` is always included so a poller needs one call. |
 | `PATCH /notifications/:id/read` | Recipient only | Idempotent; repeat calls return the first `readAt`. Other users' IDs return 404. |
@@ -55,16 +55,16 @@ accepting at once produce one history entry.
 | Event | Recipients | Type |
 |---|---|---|
 | Donor accepts | Hospital staff | `requestMatched` |
-| Donor declines or withdraws | Hospital staff | `donorResponded` (pending enum value) |
-| Request published | Nearby eligible donors from the matching pipeline | `requestPublished` (pending enum value) |
+| Donor declines or withdraws | Hospital staff | `donorResponded` |
+| Request published | Nearby eligible donors from the matching pipeline | `requestPublished` |
 | Request cancelled | Donors with an accepted response | `requestCancelled` |
 | Request fulfilled | Confirmed donors (inside the transaction) and other accepted donors (after commit) | `requestFulfilled` |
 | Request expired | Hospital staff and donors with an accepted response | `requestExpired` |
 
 Notifications for a workflow event are written in the same transaction as the event, except the
-post-commit fulfillment follow-up. Types not in the shared `NOTIFICATION_TYPES` enum are skipped.
-When Member 1 adds `requestPublished` and `donorResponded` and the collection validators are
-reapplied (`npm run validators:apply`), those events start working with no further code change.
+post-commit fulfillment follow-up. Publish notifications go to up to 100 matching donors
+within the default search radius, after the request is saved. An existing database needs
+`npm run validators:apply` so it accepts `requestPublished` and `donorResponded`.
 
 ## Expiry (FR-16, T-07)
 
@@ -98,7 +98,7 @@ The browser test showed a donor acceptance on the hospital page about 14 s later
 
 ## Tests
 
-`backend/test/request-coordination.test.js` (30 tests) covers creation and validation, scope and
+`backend/test/request-coordination.test.js` (32 tests) covers creation and validation, scope and
 visibility rules, concurrent duplicate responses, transitions, cancellation, fulfillment through
 HTTP, read-time and persisted expiry, notification privacy and read state, donor history, and
 suspended accounts. It needs a replica set:

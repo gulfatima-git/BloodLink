@@ -5,9 +5,8 @@ import { pageMeta, toMongoSort } from '../validators/requests.js';
 
 /**
  * Workflow events mapped to notification types.
- * requestPublished and donorResponded are not in the shared NOTIFICATION_TYPES
- * enum yet. Those events are skipped until Member 1 adds the values and the
- * collection validator is reapplied. No other code change is needed then.
+ * Every value must be in the shared NOTIFICATION_TYPES enum. A database with
+ * collection validators needs them reapplied after the enum changes.
  */
 export const NOTIFY = Object.freeze({
   requestPublished: 'requestPublished',

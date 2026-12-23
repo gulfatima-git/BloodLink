@@ -340,7 +340,7 @@ integration('request coordination on a real replica set', () => {
       expect(await models.DonorResponse.countDocuments({})).toBe(0);
     });
 
-    test('hospital review is owner-only and exposes no contact or location data', async () => {
+    test('review is limited to the owner or an admin and exposes no contact or location data', async () => {
       const id = await createOpen();
       await respond('donor1', id, 'accepted');
       await respond('donor2', id, 'declined');
@@ -361,7 +361,7 @@ integration('request coordination on a real replica set', () => {
       ).toBe(403);
       expect(
         (await request(app).get(`/api/v1/requests/${id}/responses`).set(auth('admin'))).status,
-      ).toBe(403);
+      ).toBe(200);
     });
   });
 
@@ -626,6 +626,34 @@ integration('request coordination on a real replica set', () => {
       ).toBe(400);
       const after = await request(app).get('/api/v1/notifications?unread=true').set(auth('staffA'));
       expect(after.body.meta.unreadCount).toBe(0);
+    });
+  });
+
+  describe('published and donor response notifications (FR-11)', () => {
+    const recipients = async (type) =>
+      (await models.Notification.find({ type }).lean())
+        .map(({ recipientUserId }) => String(recipientUserId))
+        .sort();
+
+    test('publishing notifies only nearby donors of the same blood group', async () => {
+      await donor('farDonor', 'O+', { location: point(74.3, 31.5) });
+      await donor('busyDonor', 'O+', { availability: false });
+      const id = await createOpen({ location: point(67, 24.88) });
+      expect(await recipients('requestPublished')).toEqual(
+        [String(ids.donor1), String(ids.donor2)].sort(),
+      );
+      const inbox = await request(app).get('/api/v1/notifications').set(auth('donor1'));
+      expect(inbox.body.data[0]).toMatchObject({ type: 'requestPublished', requestId: id });
+    });
+
+    test('hospital hears once about each decline or withdrawal', async () => {
+      const id = await createOpen();
+      await respond('donor1', id, 'declined');
+      await respond('donor1', id, 'declined');
+      expect(await recipients('donorResponded')).toEqual([String(ids.staffA)]);
+      await respond('donor1', id, 'accepted');
+      await respond('donor1', id, 'withdrawn');
+      expect(await recipients('donorResponded')).toEqual([String(ids.staffA), String(ids.staffA)]);
     });
   });
 

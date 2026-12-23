@@ -198,7 +198,7 @@ export async function createRequest({ caller, hospitalId, body }) {
 
 /**
  * FR-11 "request published". Notifies nearby eligible donors from the shared
- * matching pipeline. Skipped until the requestPublished type exists.
+ * matching pipeline.
  */
 async function notifyPotentialDonors(request) {
   if (!isNotificationTypeSupported(NOTIFY.requestPublished)) return;
